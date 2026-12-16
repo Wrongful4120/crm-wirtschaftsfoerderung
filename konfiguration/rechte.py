@@ -113,3 +113,9 @@ class Rechte:
 
     def reiter_typ_sichtbar(self, typ):
         return any(r.reiter.typ == typ for r in self.reiter())
+
+
+def darf_serienmails_versenden(user):
+    if ist_admin(user):
+        return True
+    return user.is_authenticated and user.rollen.filter(darf_serienmails_versenden=True).exists()

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load crm %}
+{% block titel %}{{ k.betreff }}{% endblock %}
+{% block inhalt %}
+<div class="row justify-content-center"><div class="col-lg-9">
+<div class="d-flex align-items-center gap-2 mb-3">
+  {% if k.unternehmen %}<a class="btn btn-sm btn-outline-secondary" href="{{ k.unternehmen.get_absolute_url }}?reiter=kontakte">‹ {{ k.unternehmen }}</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'kontakte:liste' %}">‹ Kontakte</a>{% endif %}
+  <h1 class="h4 mb-0">{{ k.symbol }} {{ k.betreff }}</h1>
+  {% if darf_bearbeiten and k.art != 'serienmail' %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kontakte:bearbeiten' k.pk %}">Bearbeiten</a>{% endif %}
+</div>
+<div class="karte">
+<dl class="row feldliste mb-0">
+  <dt class="col-sm-3">Art</dt><dd class="col-sm-9">{{ k.get_art_display }}</dd>
+  <dt class="col-sm-3">Wann</dt><dd class="col-sm-9">{{ k.zeitpunkt|date:"l, d.m.Y H:i" }}{% if k.dauer_minuten %} ({{ k.dauer_minuten }} Min.){% endif %}</dd>
+  <dt class="col-sm-3">Unternehmen</dt><dd class="col-sm-9">{% if k.unternehmen %}<a href="{{ k.unternehmen.get_absolute_url }}">{{ k.unternehmen }}</a>{% else %}–{% endif %}</dd>
+  <dt class="col-sm-3">Gesprächspartner</dt><dd class="col-sm-9">{% for p in k.personen.all %}<a href="{{ p.get_absolute_url }}">{{ p.voller_name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</dd>
+  <dt class="col-sm-3">Erfasst von</dt><dd class="col-sm-9">{{ k.erfasst_von|benutzername }}{% for b in k.beteiligte.all %}, {{ b|benutzername }}{% endfor %}</dd>
+  {% if k.ort %}<dt class="col-sm-3">Ort</dt><dd class="col-sm-9">{{ k.ort }}</dd>{% endif %}
+  <dt class="col-sm-3">Themen</dt><dd class="col-sm-9">{% for t in k.themen.all %}<span class="badge text-bg-light border">{{ t }}</span> {% empty %}–{% endfor %}</dd>
+  {% if k.serienmail %}<dt class="col-sm-3">Serienmail</dt><dd class="col-sm-9"><a href="{{ k.serienmail.get_absolute_url }}">{{ k.serienmail }}</a></dd>{% endif %}
+  {% if k.inhalt_sichtbar %}
+  <dt class="col-sm-3">Notiz</dt><dd class="col-sm-9">{{ k.notiz|linebreaksbr|default:"–" }}</dd>
+  <dt class="col-sm-3">Nächste Schritte</dt><dd class="col-sm-9">{{ k.ergebnis|linebreaksbr|default:"–" }}</dd>
+  {% else %}<dt class="col-sm-3">Inhalt</dt><dd class="col-sm-9 text-muted fst-italic">vertraulich</dd>{% endif %}
+  {% if k.wiedervorlage %}<dt class="col-sm-3">Wiedervorlage</dt><dd class="col-sm-9">{{ k.wiedervorlage|date:"d.m.Y" }}
+    {% if k.wiedervorlage_erledigt %}<span class="badge text-bg-success">erledigt</span>{% else %}
+    <form class="d-inline" method="post" action="{% url 'kontakte:wiedervorlage_erledigt' k.pk %}">{% csrf_token %}<input type="hidden" name="weiter" value="{{ k.get_absolute_url }}"><button class="btn btn-sm btn-outline-success">erledigt</button></form>{% endif %}</dd>{% endif %}
+</dl>
+</div>
+</div></div>
+{% endblock %}

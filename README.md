@@ -1,9 +1,13 @@
 # CRM für die Wirtschaftsförderung (Prototyp)
 
 Ein CRM, das Schritt für Schritt für die Arbeit von Wirtschaftsförderungen entsteht.
-**Stufe 1** ist die Adressverwaltung: Unternehmen, Standorte, Ansprechpartner,
-Branchen nach WZ 2025, Tags, frei definierbare Zusatzfelder, Filter, Verteiler und
-Rollen mit einstellbarer Sichtbarkeit.
+
+- **Stufe 1, Adressverwaltung:** Unternehmen, Standorte, Ansprechpartner,
+  Branchen nach WZ 2025, Tags, frei definierbare Zusatzfelder, Filter, Verteiler und
+  Rollen mit einstellbarer Sichtbarkeit.
+- **Stufe 2, Kontakthistorie und Serienmails:** Telefonate, Vor-Ort-Besuche, Termine,
+  Mails und Notizen dokumentieren, Wiedervorlagen, Serienmails an Verteiler mit
+  Vorschau, Testmail, Abmeldelink und Versandprotokoll.
 
 > **Nur Demo-Daten.** Alle Unternehmen, Personen und Adressen sind erfunden.
 > Postleitzahlen beginnen mit `00` (in Deutschland nicht vergeben), alle
@@ -68,6 +72,23 @@ echten Einsatz geändert werden.
 - **Dublettenprüfung** beim Anlegen, **Änderungsprotokoll** für Unternehmen und Personen.
 - **Excel-Import** mit Vorlage (Einstellungen → Daten).
 
+## Was Stufe 2 kann
+
+- **Kontakthistorie** als eigener Reiter bei jedem Unternehmen und jeder Person:
+  Telefonat, Vor-Ort-Besuch, Termin, Mail gesendet/erhalten, Notiz; mit Gesprächspartnern,
+  Themen (z. B. Fördermittel, Flächensuche), Notiz, nächsten Schritten, beteiligten Kollegen.
+- **Vertrauliche Kontakte**: Inhalt sehen nur die erfassende Person, Beteiligte und die Administration.
+- **Wiedervorlagen**: Erinnerungsdatum am Kontakt; die Seite „Kontakte“ zeigt die eigenen fälligen.
+- **Seite „Kontakte“**: alle Kontakte filterbar nach Art, Thema, Zeitraum, Person.
+- **Unternehmensliste**: Spalte „Letzter Kontakt“ und Filter „kein persönlicher Kontakt seit 6/12/24 Monaten / noch nie“.
+- **Serienmails** an feste oder dynamische Verteiler: Platzhalter ({{briefanrede}}, {{unternehmen}} …),
+  Vorschau, Testmail, Versand mit Bestätigung, Versandprotokoll, Abmeldelink (ohne Anmeldung nutzbar),
+  automatischer Eintrag in der Kontakthistorie. Abgemeldete Personen werden künftig ausgeschlossen.
+- **Versandrecht pro Rolle**: Entwürfe dürfen alle anlegen, versenden nur Rollen mit Haken
+  „Darf Serienmails versenden“ (Einstellungen → Rollen).
+- **Sicherheitsgurt im Prototyp**: Mails gehen nur an das Testpostfach und nur an Adressen auf `.example`
+  (abschaltbar über `SERIENMAIL_NUR_EXAMPLE=0`, erst im Echtbetrieb).
+
 ## Branchenkatalog WZ 2025
 
 Mitgeliefert ist ein **Auszug** (Abschnitte, wichtige Abteilungen und einige Gruppen)
@@ -89,11 +110,12 @@ docker compose exec web python manage.py lade_wz --datei /pfad/zur/datei.tsv
 - Aufbau:
   - `konfiguration/`: Rollen, Reiter, Feld-Definitionen, Feldrechte (`rechte.py` berechnet, wer was sieht)
   - `adressen/`: Unternehmen, Standorte, Personen, Tags, WZ, Filter, Verteiler, Import/Export
+  - `kontakte/`: Kontakthistorie, Themen, Wiedervorlagen
+  - `serienmails/`: Serienmails, Versand (`versand.py`), Empfänge und Abmeldungen
   - Zusatzfelder liegen als JSON am Datensatz (`zusatzfelder`), ihre Definition in `FeldDefinition`.
 
 ## Nächste Stufen
 
-1. Kontakthistorie (Telefonate, Vor-Ort-Besuche, Notizen) und Serienmails
-2. Aufgaben, Administration, Mail- und Kalenderanbindung (SMTP/IMAP, optional Microsoft 365)
-3. Veranstaltungen
-4. Workflows, Flächenmanagement, Karte mit öffentlichem Link
+1. Stufe 3: Aufgaben, Administration, Mail- und Kalenderanbindung (SMTP/IMAP, optional Microsoft 365)
+2. Stufe 4: Veranstaltungen
+3. Stufe 5: Workflows, Flächenmanagement, Karte mit öffentlichem Link

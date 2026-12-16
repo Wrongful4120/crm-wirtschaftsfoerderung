@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titel %}Serienmail{% endblock %}
+{% block inhalt %}
+<div class="row g-3">
+<div class="col-lg-8">
+<h1 class="h4 mb-3">{% if mail.pk %}Entwurf bearbeiten{% else %}Neue Serienmail{% endif %}</h1>
+<form method="post" class="karte" novalidate>{% csrf_token %}
+  {% include "adressen/_formularfelder.html" with form=form %}
+  <div class="d-flex gap-2"><button class="btn btn-primary">Entwurf speichern</button><a class="btn btn-outline-secondary" href="{% if mail.pk %}{{ mail.get_absolute_url }}{% else %}{% url 'serienmails:liste' %}{% endif %}">Abbrechen</a></div>
+</form>
+</div>
+<aside class="col-lg-4"><div class="karte">
+  <strong>Platzhalter</strong>
+  <p class="small text-muted">Werden für jede Person ersetzt. Einfach in Betreff oder Text schreiben.</p>
+  <table class="table table-sm small mb-2">{% for p, erklaerung in platzhalter %}<tr><td><code>{{ p }}</code></td><td>{{ erklaerung }}</td></tr>{% endfor %}</table>
+  <p class="small text-muted mb-0">Ein Abmeldelink wird automatisch unten angehängt. Wer sich abmeldet, bekommt keine Serienmails mehr.</p>
+</div></aside>
+</div>
+{% endblock %}

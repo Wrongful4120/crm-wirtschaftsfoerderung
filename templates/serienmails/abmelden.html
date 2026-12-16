@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titel %}Abmeldung{% endblock %}
+{% block inhalt %}
+<div class="row justify-content-center mt-4"><div class="col-md-6"><div class="karte">
+{% if ungueltig %}
+  <h1 class="h4">Link ungültig</h1><p class="mb-0">Dieser Abmeldelink ist nicht (mehr) gültig.</p>
+{% elif erledigt %}
+  <h1 class="h4">Sie sind abgemeldet</h1><p class="mb-0">{{ empfang.email }} erhält keine Serienmails mehr von {{ empfang.serienmail.absender_name }}.</p>
+{% else %}
+  <h1 class="h4">Von Serienmails abmelden?</h1>
+  <p>{{ empfang.email }} erhält dann keine Serienmails mehr von {{ empfang.serienmail.absender_name }}.</p>
+  <form method="post">{% csrf_token %}<button class="btn btn-primary">Ja, abmelden</button></form>
+{% endif %}
+</div></div></div>
+{% endblock %}

@@ -8,6 +8,8 @@ def _bereich(request):
     name = match.url_name or ""
     if match.namespace == "konfiguration" or name == "excel_import" or request.path.startswith("/einstellungen/"):
         return "einstellungen"
+    if match.namespace in ("kontakte", "serienmails"):
+        return match.namespace
     if name.startswith("person") or name == "zuordnung_bearbeiten":
         return "personen"
     if name.startswith("verteiler"):

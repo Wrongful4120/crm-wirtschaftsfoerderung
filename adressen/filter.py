@@ -6,9 +6,12 @@ Filter auf Felder, die die angemeldete Person nicht sehen darf, werden ignoriert
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db.models import Q
+from django.utils import timezone
 
 from konfiguration.models import FeldDefinition
 from konfiguration.rechte import Rechte
@@ -132,6 +135,17 @@ class UnternehmensFilter:
             person = get_user_model().objects.filter(pk=betreuer).first()
             name = (person.get_full_name() or person.username) if person else str(betreuer)
             self.aktiv.append(AktiverFilter("Betreuer/in", name, "betreuer"))
+
+        monate = _int(p.get("ohne_kontakt"))
+        if monate:
+            Kontakt = apps.get_model("kontakte", "Kontakt")
+            grenze = timezone.now() - timedelta(days=round(monate * 30.4))
+            kuerzlich = Kontakt.objects.filter(zeitpunkt__gte=grenze).exclude(art="serienmail")
+            qs = qs.exclude(pk__in=kuerzlich.values("unternehmen_id"))
+            text = "noch nie" if monate >= 999 else f"seit {monate} Monaten"
+            if monate >= 999:
+                qs = qs.exclude(pk__in=Kontakt.objects.exclude(art="serienmail").values("unternehmen_id"))
+            self.aktiv.append(AktiverFilter("Kein persönlicher Kontakt", text, "ohne_kontakt"))
 
         for feld in self.zusatzfelder():
             qs = self._zusatzfeld_filter(qs, feld)

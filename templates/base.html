@@ -17,7 +17,9 @@
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link {% if bereich == 'unternehmen' %}active{% endif %}" href="{% url 'adressen:unternehmen_liste' %}">Unternehmen</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'personen' %}active{% endif %}" href="{% url 'adressen:person_liste' %}">Personen</a></li>
+        <li class="nav-item"><a class="nav-link {% if bereich == 'kontakte' %}active{% endif %}" href="{% url 'kontakte:liste' %}">Kontakte</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'verteiler' %}active{% endif %}" href="{% url 'adressen:verteiler_liste' %}">Verteiler</a></li>
+        <li class="nav-item"><a class="nav-link {% if bereich == 'serienmails' %}active{% endif %}" href="{% url 'serienmails:liste' %}">Serienmails</a></li>
         {% if ist_admin %}
         <li class="nav-item"><a class="nav-link {% if bereich == 'einstellungen' %}active{% endif %}" href="{% url 'konfiguration:uebersicht' %}">Einstellungen</a></li>
         {% endif %}

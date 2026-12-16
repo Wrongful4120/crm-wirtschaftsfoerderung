@@ -11,6 +11,7 @@ REITER = {
         ("stammdaten", "Stammdaten", Reiter.TYP_FELDER, 10),
         ("kennzahlen", "Branche & Kennzahlen", Reiter.TYP_FELDER, 20),
         ("standorte", "Standorte", Reiter.TYP_STANDORTE, 30),
+        ("kontakte", "Kontakthistorie", Reiter.TYP_KONTAKTE, 15),
         ("ansprechpartner", "Ansprechpartner", Reiter.TYP_ANSPRECHPARTNER, 40),
         ("netzwerke", "Tags & Netzwerke", Reiter.TYP_FELDER, 50),
         ("weitere", "Weitere Angaben", Reiter.TYP_FELDER, 60),
@@ -19,6 +20,7 @@ REITER = {
     "person": [
         ("kontakt", "Kontaktdaten", Reiter.TYP_FELDER, 10),
         ("unternehmen", "Unternehmen & Verteiler", Reiter.TYP_UNTERNEHMEN, 20),
+        ("kontakte", "Kontakthistorie", Reiter.TYP_KONTAKTE, 25),
         ("notizen", "Tags & Notizen", Reiter.TYP_FELDER, 30),
         ("verlauf", "Änderungsverlauf", Reiter.TYP_VERLAUF, 90),
     ],

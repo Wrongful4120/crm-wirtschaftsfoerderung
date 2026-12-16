@@ -41,6 +41,8 @@
         <td class="text-end">{% if darf_bearbeiten %}<a class="btn btn-sm btn-link" href="{% url 'adressen:zuordnung_bearbeiten' z.pk %}">bearbeiten</a>{% endif %}</td>
       </tr>{% empty %}<tr><td colspan="5" class="text-muted">Noch keine Ansprechpartner.</td></tr>{% endfor %}</tbody>
     </table>
+  {% elif r.rz.reiter.typ == 'kontakte' %}
+    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?unternehmen={{ u.pk }}" hx-trigger="load"><span class="text-muted small">Kontakthistorie lädt…</span></div>
   {% elif r.rz.reiter.typ == 'verlauf' %}
     {% include "adressen/_verlauf.html" %}
   {% endif %}

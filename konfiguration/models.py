@@ -24,6 +24,11 @@ class Rolle(models.Model):
         default=False,
         help_text="Admins sehen alles und haben Zugriff auf die Einstellungen.",
     )
+    darf_serienmails_versenden = models.BooleanField(
+        "Darf Serienmails versenden",
+        default=True,
+        help_text="Entwürfe dürfen alle anlegen; versenden nur Rollen mit diesem Haken.",
+    )
     benutzer = models.ManyToManyField(
         settings.AUTH_USER_MODEL, related_name="rollen", blank=True
     )
@@ -43,11 +48,13 @@ class Reiter(models.Model):
     TYP_ANSPRECHPARTNER = "ansprechpartner"
     TYP_UNTERNEHMEN = "unternehmen"
     TYP_VERLAUF = "verlauf"
+    TYP_KONTAKTE = "kontakte"
     TYPEN = [
         (TYP_FELDER, "Felder"),
         (TYP_STANDORTE, "Liste: Standorte"),
         (TYP_ANSPRECHPARTNER, "Liste: Ansprechpartner"),
         (TYP_UNTERNEHMEN, "Liste: Unternehmen einer Person"),
+        (TYP_KONTAKTE, "Kontakthistorie"),
         (TYP_VERLAUF, "Änderungsverlauf"),
     ]
 

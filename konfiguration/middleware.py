@@ -2,7 +2,7 @@ from urllib.parse import urlencode
 
 from django.shortcuts import redirect
 
-OFFEN = ("/anmelden/", "/static/", "/karte/oeffentlich/")
+OFFEN = ("/anmelden/", "/static/", "/newsletter/abmelden/")
 
 
 class AnmeldungErforderlichMiddleware:

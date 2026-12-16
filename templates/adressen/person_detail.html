@@ -26,6 +26,8 @@
       <select name="verteiler" class="form-select form-select-sm">{% for v in feste_verteiler %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}</select>
       <button class="btn btn-sm btn-outline-primary text-nowrap">Zum Verteiler</button>
     </form>{% endif %}
+  {% elif r.rz.reiter.typ == 'kontakte' %}
+    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?person={{ person.pk }}" hx-trigger="load"><span class="text-muted small">Kontakthistorie lädt…</span></div>
   {% elif r.rz.reiter.typ == 'verlauf' %}
     {% include "adressen/_verlauf.html" %}
   {% endif %}

@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, F, Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -62,6 +62,8 @@ SORTIERUNG = {
     "ma": "beschaeftigte",
     "-ma": "-beschaeftigte",
     "neu": "-erstellt_am",
+    "kontakt": F("letzter_kontakt").asc(nulls_first=True),
+    "-kontakt": F("letzter_kontakt").desc(nulls_last=True),
 }
 
 LISTEN_SPALTEN = ["wz_haupt", "beschaeftigte", "groessenklasse", "tags"]
@@ -80,7 +82,12 @@ def _kurz(wert, feld):
 
 def unternehmen_liste(request):
     flt = UnternehmensFilter(request.GET, request.user)
-    qs = flt.queryset().select_related("wz_haupt").prefetch_related("standorte", "tags")
+    qs = (
+        flt.queryset()
+        .select_related("wz_haupt")
+        .prefetch_related("standorte", "tags")
+        .annotate(letzter_kontakt=Max("kontakte__zeitpunkt", filter=~Q(kontakte__art="serienmail")))
+    )
     sortierung = request.GET.get("sort", "name")
     qs = qs.order_by(SORTIERUNG.get(sortierung, "name"), "name")
 
@@ -130,6 +137,7 @@ def unternehmen_liste(request):
         "filter_formular": FilterSpeichernFormular(),
         "verteiler_formular": InVerteilerFormular(),
         "darf_anlegen": _darf_bearbeiten(flt.rechte),
+        "kontakt_optionen": [("6", "seit 6 Monaten"), ("12", "seit 12 Monaten"), ("24", "seit 2 Jahren"), ("999", "noch nie")],
     }
     vorlage = "adressen/_unternehmen_tabelle.html" if request.headers.get("HX-Request") else "adressen/unternehmen_liste.html"
     return render(request, vorlage, kontext)

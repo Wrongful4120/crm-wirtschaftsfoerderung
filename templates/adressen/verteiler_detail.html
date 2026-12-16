@@ -6,6 +6,7 @@
   <h1 class="h4 mb-0">{{ v.name }}</h1>
   {% if v.art == 'fest' %}<span class="badge text-bg-secondary">fest</span>{% else %}<span class="badge text-bg-info">dynamisch</span>{% endif %}
   <div class="ms-auto d-flex gap-2">
+    <a class="btn btn-sm btn-primary" href="{% url 'serienmails:neu' %}?verteiler={{ v.pk }}">Serienmail an diesen Verteiler</a>
     <a class="btn btn-sm btn-outline-secondary" href="?export=1">Empfänger als Excel</a>
     <a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:verteiler_bearbeiten' v.pk %}">Bearbeiten</a>
   </div>

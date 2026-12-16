@@ -20,6 +20,7 @@ PY
 python manage.py migrate --noinput
 # Legt Konfiguration und Demo-Daten nur an, wenn noch keine Unternehmen existieren.
 python manage.py demo_daten
+python manage.py demo_kontakte
 
 echo ""
 echo "============================================================"

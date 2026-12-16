@@ -34,13 +34,14 @@ INSTALLED_APPS = [
     "simple_history",
     "konfiguration",
     "adressen",
+    "kontakte",
+    "serienmails",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -99,3 +100,11 @@ LOGOUT_REDIRECT_URL = "login"
 EMAIL_HOST = env("EMAIL_HOST", default="localhost")
 EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="crm@wirtschaftsfoerderung.example")
+
+# Adresse, unter der das CRM erreichbar ist (für Abmeldelinks in Serienmails)
+CRM_BASIS_URL = env("CRM_BASIS_URL", default="http://localhost:8000")
+# Weboberfläche des Testpostfachs, wird in der Oberfläche verlinkt
+MAILPIT_URL = env("MAILPIT_URL", default="http://localhost:8025")
+# Sicherheitsgurt für den Prototyp: Serienmails gehen nur an Adressen,
+# die auf ".example" enden (eine Domain, die nie zugestellt wird).
+SERIENMAIL_NUR_EXAMPLE = env.bool("SERIENMAIL_NUR_EXAMPLE", default=True)
