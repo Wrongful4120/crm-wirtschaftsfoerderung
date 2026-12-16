@@ -38,6 +38,12 @@ class KontaktFormular(forms.ModelForm):
     def __init__(self, *args, unternehmen=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["art"].choices = [c for c in Kontakt.ARTEN if c[0] != Kontakt.SERIENMAIL]
+        self.fields["notiz"].label = "Was wurde besprochen?"
+        self.fields["notiz"].widget.attrs["placeholder"] = (
+            "z. B. Anliegen des Unternehmens, Pläne, Probleme, was wir zugesagt haben …"
+        )
+        self.fields["ergebnis"].widget.attrs["placeholder"] = "z. B. Infos zu Förderprogramm schicken, Termin vereinbaren …"
+        self.fields["betreff"].widget.attrs["placeholder"] = "Kurz: worum ging es?"
         if unternehmen is not None:
             self.fields["personen"].queryset = Person.objects.filter(zuordnungen__unternehmen=unternehmen).distinct()
             self.fields["personen"].help_text = "Ansprechpartner dieses Unternehmens"

@@ -4,25 +4,7 @@
 <div class="row justify-content-center"><div class="col-lg-9">
 <h1 class="h4 mb-3">{% if bearbeiten %}Kontakt bearbeiten{% else %}Kontakt dokumentieren{% endif %}{% if unternehmen %}: {{ unternehmen.name }}{% elif person %}: {{ person }}{% endif %}</h1>
 <form method="post" class="karte" novalidate>{% csrf_token %}
-  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-  <div class="row">
-    <div class="col-md-4 mb-3"><label class="form-label fw-semibold small">Art</label>{{ form.art }}</div>
-    <div class="col-md-5 mb-3"><label class="form-label fw-semibold small">Datum und Uhrzeit *</label>{{ form.zeitpunkt }}{{ form.zeitpunkt.errors }}</div>
-    <div class="col-md-3 mb-3"><label class="form-label fw-semibold small">Dauer (Min.)</label>{{ form.dauer_minuten }}</div>
-  </div>
-  <div class="mb-3"><label class="form-label fw-semibold small">Betreff *</label>{{ form.betreff }}{% for e in form.betreff.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
-  {% if form.personen.field.queryset.exists %}
-  <div class="mb-3"><label class="form-label fw-semibold small">Gesprächspartner</label><div class="border rounded p-2">{% for c in form.personen %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div></div>
-  {% endif %}
-  <div class="mb-3"><label class="form-label fw-semibold small">Gesprächsnotiz</label>{{ form.notiz }}</div>
-  <div class="mb-3"><label class="form-label fw-semibold small">Ergebnis / nächste Schritte</label>{{ form.ergebnis }}</div>
-  <div class="mb-3"><label class="form-label fw-semibold small">Themen</label><div class="border rounded p-2">{% for c in form.themen %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div></div>
-  <div class="row">
-    <div class="col-md-6 mb-3"><label class="form-label fw-semibold small">Ort</label>{{ form.ort }}<div class="form-text">{{ form.ort.help_text }}</div></div>
-    <div class="col-md-6 mb-3"><label class="form-label fw-semibold small">Wiedervorlage am</label>{{ form.wiedervorlage }}<div class="form-text">{{ form.wiedervorlage.help_text }}</div></div>
-  </div>
-  <div class="mb-3"><label class="form-label fw-semibold small">Beteiligte Kolleginnen und Kollegen</label><div class="border rounded p-2">{% for c in form.beteiligte %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div></div>
-  <div class="form-check mb-3">{{ form.vertraulich }} <label class="form-check-label" for="{{ form.vertraulich.id_for_label }}">Vertraulich</label><div class="form-text">{{ form.vertraulich.help_text }}</div></div>
+  {% include "kontakte/_kontakt_felder.html" with ausfuehrlich=True %}
   <div class="d-flex gap-2">
     <button class="btn btn-primary">Speichern</button>
     <a class="btn btn-outline-secondary" href="{{ zurueck }}">Abbrechen</a>

@@ -3,7 +3,7 @@
 {% block titel %}Unternehmen{% endblock %}
 {% block inhalt %}
 <div class="row g-3">
-  <aside class="col-lg-3 col-xl-2">
+  <aside class="col-lg-3 col-xl-2" id="filterleiste">
     <form class="karte filterleiste" method="get" action="{% url 'adressen:unternehmen_liste' %}"
           hx-get="{% url 'adressen:unternehmen_liste' %}" hx-target="#ergebnis" hx-push-url="true"
           hx-trigger="change, keyup changed delay:400ms from:input[type=search], submit">
@@ -111,4 +111,18 @@
     {% include "adressen/_unternehmen_tabelle.html" %}
   </section>
 </div>
+<script>
+  // Filterleiste ein- und ausblenden; die Wahl merkt sich der Browser.
+  function filterAnwenden(aus) {
+    document.getElementById("filterleiste").classList.toggle("d-none", aus);
+    const e = document.getElementById("ergebnis");
+    e.classList.toggle("col-lg-9", !aus); e.classList.toggle("col-xl-10", !aus); e.classList.toggle("col-12", aus);
+  }
+  function filterUmschalten() {
+    const aus = localStorage.getItem("filterAus") !== "1";
+    localStorage.setItem("filterAus", aus ? "1" : "0");
+    filterAnwenden(aus);
+  }
+  filterAnwenden(localStorage.getItem("filterAus") === "1");
+</script>
 {% endblock %}

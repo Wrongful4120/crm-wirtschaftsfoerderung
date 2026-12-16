@@ -11,6 +11,7 @@
 </div>
 {% with s=u.hauptstandort %}{% if s %}<p class="text-muted mb-3">{{ s.einzeilig }}{% if s.ortsteil %} · {{ s.ortsteil }}{% endif %}</p>{% endif %}{% endwith %}
 
+{% if ku %}{% include "kontakte/_uebersicht.html" %}{% endif %}
 {% include "adressen/_reiter_kopf.html" %}
 <div class="karte border-top-0 rounded-top-0">
 {% for r in reiter %}{% if r.rz.reiter.schluessel == aktiv %}
@@ -42,7 +43,7 @@
       </tr>{% empty %}<tr><td colspan="5" class="text-muted">Noch keine Ansprechpartner.</td></tr>{% endfor %}</tbody>
     </table>
   {% elif r.rz.reiter.typ == 'kontakte' %}
-    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?unternehmen={{ u.pk }}" hx-trigger="load"><span class="text-muted small">Kontakthistorie lädt…</span></div>
+    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?unternehmen={{ u.pk }}&erfassen={{ request.GET.erfassen|urlencode }}" hx-trigger="load"><span class="text-muted small">Kontakthistorie lädt…</span></div>
   {% elif r.rz.reiter.typ == 'verlauf' %}
     {% include "adressen/_verlauf.html" %}
   {% endif %}

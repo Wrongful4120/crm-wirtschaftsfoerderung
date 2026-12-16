@@ -178,3 +178,49 @@ class SerienmailTests(Basis):
         c = self.client_fuer(self.admin)
         for url in ["/serienmails/", "/serienmails/neu/", f"/serienmails/{m.pk}/", f"/serienmails/{m.pk}/bearbeiten/"]:
             self.assertEqual(c.get(url).status_code, 200, url)
+
+
+class KontaktUebersichtTests(Basis):
+    """Feedback Tillmann: Kontakte schnell erfassen und getrennt überblicken."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.u = Unternehmen.objects.create(name="Übersicht Test GmbH")
+        jetzt = timezone.now()
+        Kontakt.objects.create(
+            art="besuch", zeitpunkt=jetzt - timedelta(days=400), unternehmen=cls.u,
+            betreff="Werksbesichtigung", notiz="Hallenbedarf besprochen", erfasst_von=cls.bp,
+        )
+        Kontakt.objects.create(
+            art="serienmail", zeitpunkt=jetzt - timedelta(days=3), unternehmen=cls.u,
+            betreff="Newsletter Dezember", erfasst_von=cls.admin,
+        )
+
+    def test_uebersicht_auf_unternehmensseite(self):
+        antwort = self.client_fuer(self.bp).get(self.u.get_absolute_url())
+        self.assertContains(antwort, "Letzter persönlicher Kontakt")
+        self.assertContains(antwort, "vor über einem Jahr")
+        self.assertContains(antwort, "Telefonat erfassen")
+        self.assertContains(antwort, "Letzte Serienmail")
+
+    def test_zeitstrahl_getrennt(self):
+        c = self.client_fuer(self.bp)
+        persoenlich = c.get(f"/kontakte/zeitstrahl/?unternehmen={self.u.pk}")
+        self.assertContains(persoenlich, "Hallenbedarf besprochen")
+        self.assertNotContains(persoenlich, "Newsletter Dezember")
+        masse = c.get(f"/kontakte/zeitstrahl/?unternehmen={self.u.pk}&bereich=masse")
+        self.assertContains(masse, "Newsletter Dezember")
+        self.assertNotContains(masse, "Hallenbedarf besprochen")
+
+    def test_schnellerfassung_vorausgewaehlt(self):
+        antwort = self.client_fuer(self.bp).get(f"/kontakte/zeitstrahl/?unternehmen={self.u.pk}&erfassen=besuch")
+        self.assertContains(antwort, "Was wurde besprochen?")
+        self.assertEqual(antwort.context["form"].initial["art"], "besuch")
+        self.assertTrue(antwort.context["erfassen"])
+
+    def test_liste_zeigt_letzte_kontakte(self):
+        antwort = self.client_fuer(self.bp).get("/unternehmen/?q=Übersicht")
+        self.assertContains(antwort, "Letzter pers. Kontakt")
+        self.assertContains(antwort, "Letzte Serienmail")
+        self.assertContains(antwort, "filterleiste")

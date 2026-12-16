@@ -6,6 +6,7 @@
   {% endfor %}
   <span class="lade-hinweis small text-muted">lädt…</span>
   <div class="ms-auto d-flex gap-2">
+    <button class="btn btn-sm btn-outline-secondary" type="button" onclick="filterUmschalten()" title="Filterleiste ein- oder ausblenden">☰ Filter</button>
     {% if darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'adressen:unternehmen_neu' %}">+ Unternehmen</a>{% endif %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'adressen:unternehmen_export' %}?{{ parameter }}">Excel-Export</a>
     <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filterSpeichern">Filter speichern</button>
@@ -21,7 +22,8 @@
     {% for s in spalten %}
       <th>{% if s.schluessel == 'beschaeftigte' %}<a href="?{{ parameter_ohne_sort }}&sort={% if sort == '-ma' %}ma{% else %}-ma{% endif %}">{{ s.bezeichnung }}</a>{% else %}{{ s.bezeichnung }}{% endif %}</th>
     {% endfor %}
-    <th><a href="?{{ parameter_ohne_sort }}&sort={% if sort == '-kontakt' %}kontakt{% else %}-kontakt{% endif %}">Letzter Kontakt</a></th>
+    <th><a href="?{{ parameter_ohne_sort }}&sort={% if sort == '-kontakt' %}kontakt{% else %}-kontakt{% endif %}" title="Letzter persönlicher Kontakt: Telefonat, Besuch, Mail …">Letzter pers. Kontakt</a></th>
+    <th title="Letzte Serienmail an jemanden aus dem Unternehmen">Letzte Serienmail</th>
   </tr></thead>
   <tbody>
   {% for z in zeilen %}
@@ -31,7 +33,8 @@
       {% for w in z.werte %}
         <td>{% if w|ist_liste %}{% for t in w %}<span class="badge text-bg-{{ t|farbe }} me-1">{{ t.name|default:t }}</span>{% endfor %}{% elif w %}{{ w }}{% else %}<span class="leer">–</span>{% endif %}</td>
       {% endfor %}
-      <td class="small">{% if z.u.letzter_kontakt %}{{ z.u.letzter_kontakt|date:"d.m.Y" }}{% else %}<span class="leer">–</span>{% endif %}</td>
+      <td class="small text-nowrap">{% if z.u.letzter_kontakt %}<a href="{{ z.u.get_absolute_url }}?reiter=kontakte">{{ z.u.letzter_kontakt|date:"d.m.Y" }}</a>{% else %}<span class="text-danger">noch nie</span>{% endif %}</td>
+      <td class="small text-nowrap">{% if z.u.letzte_serienmail %}{{ z.u.letzte_serienmail|date:"d.m.Y" }}{% else %}<span class="leer">–</span>{% endif %}</td>
     </tr>
   {% empty %}
     <tr><td colspan="9" class="text-center text-muted p-4">Keine Unternehmen gefunden.</td></tr>

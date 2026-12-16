@@ -1,20 +1,36 @@
 {% load crm %}
-<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-  <strong class="me-2">Kontakthistorie</strong>
-  {% if unternehmen %}{% concat 'unternehmen=' unternehmen.pk as ziel %}{% else %}{% concat 'person=' person.pk as ziel %}{% endif %}
-  <a class="btn btn-sm btn-primary" href="{% url 'kontakte:neu' %}?{{ ziel }}&art=telefonat">☎ Telefonat</a>
-  <a class="btn btn-sm btn-primary" href="{% url 'kontakte:neu' %}?{{ ziel }}&art=besuch">🏭 Besuch</a>
-  <a class="btn btn-sm btn-outline-primary" href="{% url 'kontakte:neu' %}?{{ ziel }}&art=termin">🤝 Termin</a>
-  <a class="btn btn-sm btn-outline-primary" href="{% url 'kontakte:neu' %}?{{ ziel }}&art=mail_aus">✉ Mail</a>
-  <a class="btn btn-sm btn-outline-primary" href="{% url 'kontakte:neu' %}?{{ ziel }}&art=notiz">📝 Notiz</a>
-  <div class="form-check form-switch ms-auto small">
-    <input class="form-check-input" type="checkbox" id="ohneSM" {% if ohne_serienmails %}checked{% endif %}
-      hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}{% if not ohne_serienmails %}&ohne_serienmails=1{% endif %}" hx-target="#kontakte-zeitstrahl" hx-trigger="change">
-    <label class="form-check-label" for="ohneSM">Serienmails ausblenden</label>
+{# Schnellerfassung #}
+<div class="border rounded p-3 mb-3 bg-light">
+  <div class="d-flex align-items-center">
+    <strong>Neuen Kontakt erfassen</strong>
+    <button class="btn btn-sm btn-primary ms-auto {% if erfassen %}d-none{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#schnellerfassung" onclick="this.classList.add('d-none')">+ Telefonat, Besuch, Notiz …</button>
   </div>
+  <form method="post" action="{% url 'kontakte:neu' %}?{{ ziel }}" class="collapse {% if erfassen %}show{% endif %} mt-3" id="schnellerfassung" novalidate>{% csrf_token %}
+    {% include "kontakte/_kontakt_felder.html" with prefix="schnell" %}
+    <button class="btn btn-primary">Kontakt speichern</button>
+  </form>
 </div>
+
+{# Umschalter persönlich / Massenkontakte #}
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {% if bereich == 'persoenlich' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}" hx-target="#kontakte-zeitstrahl">Persönliche Kontakte <span class="badge text-bg-light">{{ anzahl_persoenlich }}</span></a></li>
+  <li class="nav-item"><a class="nav-link {% if bereich == 'masse' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}&bereich=masse" hx-target="#kontakte-zeitstrahl">Massenkontakte (Serienmails) <span class="badge text-bg-light">{{ anzahl_masse }}</span></a></li>
+</ul>
+
+{% if bereich == 'masse' %}
+<p class="small text-muted">Kontakte, die gleichzeitig an viele gingen. Später kommen hier auch Veranstaltungen dazu.</p>
+<table class="table table-sm">
+  <thead><tr><th>Datum</th><th>Serienmail</th><th>{% if person %}Unternehmen{% else %}Empfänger{% endif %}</th><th>Versendet von</th></tr></thead>
+  <tbody>{% for k in kontakte %}<tr>
+    <td class="text-nowrap">{{ k.zeitpunkt|date:"d.m.Y" }}</td>
+    <td>📣 {% if k.serienmail %}<a href="{{ k.serienmail.get_absolute_url }}">{{ k.serienmail.betreff }}</a>{% else %}{{ k.betreff }}{% endif %}</td>
+    <td>{% if person %}{{ k.unternehmen|default:"–" }}{% else %}{% for p in k.personen.all %}<a href="{{ p.get_absolute_url }}">{{ p.voller_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</td>
+    <td class="small">{{ k.erfasst_von|benutzername }}</td>
+  </tr>{% empty %}<tr><td colspan="4" class="text-muted">Noch keine Serienmails an {% if person %}diese Person{% else %}dieses Unternehmen{% endif %}.</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}
 {% for k in kontakte %}
-<div class="d-flex gap-3 border-start border-3 {% if k.art == 'serienmail' %}border-secondary-subtle{% else %}border-primary{% endif %} ps-3 pb-3 mb-1">
+<div class="d-flex gap-3 border-start border-3 border-primary ps-3 pb-3 mb-1">
   <div class="fs-4 lh-1" title="{{ k.get_art_display }}">{{ k.symbol }}</div>
   <div class="flex-grow-1">
     <div class="small text-muted">{{ k.zeitpunkt|date:"D, d.m.Y H:i" }} · {{ k.get_art_display }}{% if k.dauer_minuten %} · {{ k.dauer_minuten }} Min.{% endif %} · {{ k.erfasst_von|benutzername }}{% if person and k.unternehmen %} · <a href="{{ k.unternehmen.get_absolute_url }}">{{ k.unternehmen }}</a>{% endif %}</div>
@@ -30,5 +46,6 @@
   </div>
 </div>
 {% empty %}
-<p class="text-muted">Noch keine Kontakte dokumentiert.</p>
+<p class="text-muted">Noch keine persönlichen Kontakte dokumentiert. Oben kannst du den ersten erfassen.</p>
 {% endfor %}
+{% endif %}

@@ -74,6 +74,14 @@ echten Einsatz geändert werden.
 
 ## Was Stufe 2 kann
 
+- **So erfassen Sie ein Telefonat oder einen Besuch:** Unternehmen öffnen, oben auf
+  „☎ Telefonat erfassen“ oder „🏭 Besuch erfassen“ klicken, Betreff und unter
+  „Was wurde besprochen?“ den Inhalt eintragen, „Kontakt speichern“.
+- **Übersicht oben auf jeder Unternehmens- und Personenseite**: letzter persönlicher Kontakt
+  (rot, wenn noch nie oder lange her), letzte Serienmail, Anzahl der Kontakte, offene Wiedervorlagen.
+- **Getrennte Historie**: „Persönliche Kontakte“ (1:1) und „Massenkontakte (Serienmails)“.
+- **Unternehmensliste** mit Spalten „Letzter pers. Kontakt“ und „Letzte Serienmail“;
+  die Filterleiste lässt sich mit „☰ Filter“ ein- und ausklappen.
 - **Kontakthistorie** als eigener Reiter bei jedem Unternehmen und jeder Person:
   Telefonat, Vor-Ort-Besuch, Termin, Mail gesendet/erhalten, Notiz; mit Gesprächspartnern,
   Themen (z. B. Fördermittel, Flächensuche), Notiz, nächsten Schritten, beteiligten Kollegen.

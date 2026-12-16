@@ -29,28 +29,62 @@ def _darf_bearbeiten(kontakt, user):
 
 
 def zeitstrahl(request):
-    """Kontakthistorie eines Unternehmens oder einer Person (wird per htmx in den Reiter geladen)."""
+    """Kontakthistorie eines Unternehmens oder einer Person (wird per htmx in den Reiter geladen).
+
+    Getrennt in persönliche 1:1-Kontakte und Massenkontakte (Serienmails).
+    Oben steht ein Formular zur schnellen Erfassung.
+    """
     unternehmen = person = None
-    qs = Kontakt.objects.select_related("erfasst_von", "unternehmen").prefetch_related("personen", "themen", "beteiligte")
+    qs = Kontakt.objects.select_related("erfasst_von", "unternehmen", "serienmail").prefetch_related(
+        "personen", "themen", "beteiligte"
+    )
     if request.GET.get("unternehmen"):
         unternehmen = get_object_or_404(Unternehmen, pk=request.GET["unternehmen"])
         if not Rechte(request.user, "unternehmen").reiter_typ_sichtbar("kontakte"):
             raise PermissionDenied
         qs = qs.filter(unternehmen=unternehmen)
+        ziel = f"unternehmen={unternehmen.pk}"
     elif request.GET.get("person"):
         person = get_object_or_404(Person, pk=request.GET["person"])
         if not Rechte(request.user, "person").reiter_typ_sichtbar("kontakte"):
             raise PermissionDenied
         qs = qs.filter(personen=person)
+        ziel = f"person={person.pk}"
     else:
         raise PermissionDenied
-    if request.GET.get("ohne_serienmails"):
-        qs = qs.exclude(art=Kontakt.SERIENMAIL)
-    kontakte = _sichtbar(list(qs[:200]), request.user)
+
+    bereich = "masse" if request.GET.get("bereich") == "masse" else "persoenlich"
+    persoenlich = qs.exclude(art=Kontakt.SERIENMAIL)
+    masse = qs.filter(art=Kontakt.SERIENMAIL)
+    kontakte = _sichtbar(list((masse if bereich == "masse" else persoenlich)[:200]), request.user)
+
+    erfassen = request.GET.get("erfassen", "")
+    arten = {k: v for k, v in Kontakt.ARTEN if k != Kontakt.SERIENMAIL}
+    form_unternehmen = unternehmen
+    if form_unternehmen is None and person is not None:
+        zuordnung = person.zuordnungen.select_related("unternehmen").first()
+        form_unternehmen = zuordnung.unternehmen if zuordnung else None
+    initial = {
+        "zeitpunkt": timezone.localtime().replace(second=0, microsecond=0),
+        "art": erfassen if erfassen in arten else Kontakt.TELEFONAT,
+    }
+    if person:
+        initial["personen"] = [person]
+    form = KontaktFormular(initial=initial, unternehmen=form_unternehmen)
     return render(
         request,
         "kontakte/_zeitstrahl.html",
-        {"kontakte": kontakte, "unternehmen": unternehmen, "person": person, "ohne_serienmails": request.GET.get("ohne_serienmails")},
+        {
+            "kontakte": kontakte,
+            "unternehmen": unternehmen,
+            "person": person,
+            "ziel": ziel,
+            "bereich": bereich,
+            "anzahl_persoenlich": persoenlich.count(),
+            "anzahl_masse": masse.count(),
+            "form": form,
+            "erfassen": erfassen in arten,
+        },
     )
 
 

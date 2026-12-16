@@ -7,6 +7,7 @@
   {% if person.serienmail_abgemeldet %}<span class="badge text-bg-warning">von Serienmails abgemeldet</span>{% endif %}
   {% for t in person.tags.all %}<span class="badge text-bg-{{ t.farbe }}">{{ t.name }}</span>{% endfor %}
 </div>
+{% if ku %}{% include "kontakte/_uebersicht.html" %}{% endif %}
 {% include "adressen/_reiter_kopf.html" %}
 <div class="karte border-top-0 rounded-top-0">
 {% for r in reiter %}{% if r.rz.reiter.schluessel == aktiv %}
@@ -27,7 +28,7 @@
       <button class="btn btn-sm btn-outline-primary text-nowrap">Zum Verteiler</button>
     </form>{% endif %}
   {% elif r.rz.reiter.typ == 'kontakte' %}
-    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?person={{ person.pk }}" hx-trigger="load"><span class="text-muted small">Kontakthistorie lädt…</span></div>
+    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?person={{ person.pk }}&erfassen={{ request.GET.erfassen|urlencode }}" hx-trigger="load"><span class="text-muted small">Kontakthistorie lädt…</span></div>
   {% elif r.rz.reiter.typ == 'verlauf' %}
     {% include "adressen/_verlauf.html" %}
   {% endif %}

@@ -86,7 +86,10 @@ def unternehmen_liste(request):
         flt.queryset()
         .select_related("wz_haupt")
         .prefetch_related("standorte", "tags")
-        .annotate(letzter_kontakt=Max("kontakte__zeitpunkt", filter=~Q(kontakte__art="serienmail")))
+        .annotate(
+            letzter_kontakt=Max("kontakte__zeitpunkt", filter=~Q(kontakte__art="serienmail")),
+            letzte_serienmail=Max("kontakte__zeitpunkt", filter=Q(kontakte__art="serienmail")),
+        )
     )
     sortierung = request.GET.get("sort", "name")
     qs = qs.order_by(SORTIERUNG.get(sortierung, "name"), "name")
@@ -149,6 +152,15 @@ def unternehmen_export(request):
     return _datei(dienste.unternehmen_export(flt.queryset().order_by("name"), felder), "unternehmen.xlsx")
 
 
+def _kontakt_uebersicht(rechte, kontakte):
+    """Kennzahlen zur Kontakthistorie, nur wenn der Reiter für die Rolle sichtbar ist."""
+    if not rechte.reiter_typ_sichtbar("kontakte"):
+        return None
+    from kontakte.dienste import uebersicht
+
+    return uebersicht(kontakte)
+
+
 def _reiter_mit_werten(obj, rechte):
     ergebnis = []
     for rz in rechte.reiter():
@@ -176,6 +188,7 @@ def unternehmen_detail(request, pk):
     aktiv = request.GET.get("reiter") or reiter[0]["rz"].reiter.schluessel
     kontext = {
         "u": u,
+        "ku": _kontakt_uebersicht(rechte, u.kontakte.all()),
         "reiter": reiter,
         "aktiv": aktiv,
         "standorte": u.standorte.all(),
@@ -386,6 +399,7 @@ def person_detail(request, pk):
         "adressen/person_detail.html",
         {
             "person": person,
+            "ku": _kontakt_uebersicht(rechte, person.kontakte.all()),
             "reiter": reiter,
             "aktiv": aktiv,
             "zuordnungen": person.zuordnungen.select_related("unternehmen"),
