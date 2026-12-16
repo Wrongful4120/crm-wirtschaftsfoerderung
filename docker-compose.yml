@@ -1,0 +1,41 @@
+# Startet das komplette CRM lokal: Datenbank, Anwendung und Testpostfach.
+# Start:  docker compose up --build
+# Stopp:  docker compose down        (Daten bleiben erhalten)
+# Reset:  docker compose down -v     (löscht alle Daten, beim nächsten Start neue Demo-Daten)
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: crm-lokal
+    volumes:
+      - datenbank:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  mailpit:
+    # Fängt alle Mails ab. Nichts verlässt den Rechner.
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+
+  web:
+    build: .
+    environment:
+      DATABASE_URL: postgres://crm:crm-lokal@db:5432/crm
+      SECRET_KEY: lokaler-prototyp-bitte-vor-echtbetrieb-aendern
+      DEBUG: "0"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - db
+      - mailpit
+    restart: unless-stopped
+
+volumes:
+  datenbank:

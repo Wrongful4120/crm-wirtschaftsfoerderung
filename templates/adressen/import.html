@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titel %}Excel-Import{% endblock %}
+{% block inhalt %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h4 mb-3">Unternehmen aus Excel importieren</h1>
+<div class="karte mb-3">
+  <p>Lade die <a href="?vorlage=1">Import-Vorlage</a> herunter, trage pro Zeile ein Unternehmen mit optional einer Ansprechperson ein und lade die Datei hier hoch. Unternehmen mit gleichem Namen und gleicher PLZ werden nicht doppelt angelegt; es werden dann nur neue Ansprechpartner ergänzt.</p>
+  <p class="small text-muted mb-0">Spalten: {{ spalten|join:", " }}</p>
+</div>
+{% if ergebnis %}
+<div class="alert {% if ergebnis.fehler %}alert-warning{% else %}alert-success{% endif %}">
+  {{ ergebnis.neu }} Unternehmen neu angelegt, {{ ergebnis.vorhanden }} schon vorhanden, {{ ergebnis.personen }} Personen ergänzt.
+  {% if ergebnis.fehler %}<ul class="mb-0 mt-2">{% for f in ergebnis.fehler %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="karte">{% csrf_token %}
+  {% include "adressen/_formularfelder.html" with form=form %}
+  <button class="btn btn-primary">Importieren</button>
+</form>
+</div></div>
+{% endblock %}

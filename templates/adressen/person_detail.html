@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titel %}{{ person }}{% endblock %}
+{% block inhalt %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <a href="{% url 'adressen:person_liste' %}" class="btn btn-sm btn-outline-secondary">‹ Personen</a>
+  <h1 class="h3 mb-0">{{ person.voller_name }}</h1>
+  {% if person.serienmail_abgemeldet %}<span class="badge text-bg-warning">von Serienmails abgemeldet</span>{% endif %}
+  {% for t in person.tags.all %}<span class="badge text-bg-{{ t.farbe }}">{{ t.name }}</span>{% endfor %}
+</div>
+{% include "adressen/_reiter_kopf.html" %}
+<div class="karte border-top-0 rounded-top-0">
+{% for r in reiter %}{% if r.rz.reiter.schluessel == aktiv %}
+  {% if r.rz.reiter.typ == 'felder' %}
+    {% if r.rz.bearbeitbar %}<div class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:person_reiter_bearbeiten' person.pk r.rz.reiter.schluessel %}">Bearbeiten</a></div>{% endif %}
+    {% include "adressen/_felder.html" %}
+  {% elif r.rz.reiter.typ == 'unternehmen' %}
+    <table class="table table-sm"><thead><tr><th>Unternehmen</th><th>Funktion</th><th>Zeitraum</th><th></th></tr></thead><tbody>
+    {% for z in zuordnungen %}<tr><td><a href="{{ z.unternehmen.get_absolute_url }}">{{ z.unternehmen.name }}</a>{% if z.hauptkontakt %} <span class="badge text-bg-success">Hauptkontakt</span>{% endif %}</td><td>{{ z.funktion|default:"–" }}</td><td>{% if z.von or z.bis %}{{ z.von|date:"m/Y"|default:"…" }} – {{ z.bis|date:"m/Y"|default:"heute" }}{% else %}–{% endif %}</td>
+      <td class="text-end">{% if darf_bearbeiten %}<a class="btn btn-sm btn-link" href="{% url 'adressen:zuordnung_bearbeiten' z.pk %}">bearbeiten</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">Keinem Unternehmen zugeordnet.</td></tr>{% endfor %}</tbody></table>
+    <hr>
+    <strong>Verteiler</strong>
+    <ul class="mt-2">{% for v in verteiler %}<li><a href="{{ v.get_absolute_url }}">{{ v.name }}</a></li>{% empty %}<li class="text-muted">in keinem festen Verteiler</li>{% endfor %}</ul>
+    {% if feste_verteiler %}
+    <form method="post" action="{% url 'adressen:person_zu_verteiler' person.pk %}" class="d-flex gap-2" style="max-width:30rem">{% csrf_token %}
+      <select name="verteiler" class="form-select form-select-sm">{% for v in feste_verteiler %}<option value="{{ v.pk }}">{{ v.name }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-outline-primary text-nowrap">Zum Verteiler</button>
+    </form>{% endif %}
+  {% elif r.rz.reiter.typ == 'verlauf' %}
+    {% include "adressen/_verlauf.html" %}
+  {% endif %}
+{% endif %}{% endfor %}
+</div>
+{% endblock %}

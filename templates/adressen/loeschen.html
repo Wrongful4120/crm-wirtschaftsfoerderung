@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block inhalt %}
+<div class="row justify-content-center"><div class="col-lg-6"><div class="karte">
+<h1 class="h4">„{{ objekt }}“ löschen?</h1>
+<p>Das Unternehmen, seine Standorte und Zuordnungen werden entfernt. Die Personen selbst bleiben erhalten. Im Änderungsprotokoll bleibt der Vorgang nachvollziehbar.</p>
+<form method="post">{% csrf_token %}<button class="btn btn-danger">Ja, löschen</button> <a class="btn btn-outline-secondary" href="{{ zurueck }}">Abbrechen</a></form>
+</div></div></div>
+{% endblock %}

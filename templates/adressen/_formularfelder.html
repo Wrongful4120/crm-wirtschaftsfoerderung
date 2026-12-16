@@ -1,0 +1,15 @@
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+{% for feld in form.visible_fields %}
+<div class="mb-3">
+  {% if feld.widget_type == 'checkbox' %}
+    <div class="form-check">{{ feld }} <label class="form-check-label" for="{{ feld.id_for_label }}">{{ feld.label }}</label></div>
+  {% else %}
+    <label class="form-label fw-semibold small" for="{{ feld.id_for_label }}">{{ feld.label }}{% if feld.field.required %} *{% endif %}</label>
+    {% if feld.widget_type == 'checkboxselectmultiple' %}<div class="border rounded p-2 tags-liste">{% for c in feld %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div>
+    {% else %}{{ feld }}{% endif %}
+  {% endif %}
+  {% if feld.help_text %}<div class="form-text">{{ feld.help_text }}</div>{% endif %}
+  {% for e in feld.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+</div>
+{% endfor %}
+{% for h in form.hidden_fields %}{{ h }}{% endfor %}

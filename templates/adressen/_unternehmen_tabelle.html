@@ -1,0 +1,69 @@
+{% load crm humanize %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+  <h1 class="h4 mb-0 me-2">Unternehmen <span class="badge text-bg-secondary">{{ anzahl|intcomma }}</span></h1>
+  {% for a in aktive %}
+    <a class="badge rounded-pill text-bg-primary text-decoration-none" href="?{{ a.entfernen }}" title="Filter entfernen">{{ a.filter.bezeichnung }}: {{ a.filter.wert }} ×</a>
+  {% endfor %}
+  <span class="lade-hinweis small text-muted">lädt…</span>
+  <div class="ms-auto d-flex gap-2">
+    {% if darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'adressen:unternehmen_neu' %}">+ Unternehmen</a>{% endif %}
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'adressen:unternehmen_export' %}?{{ parameter }}">Excel-Export</a>
+    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#filterSpeichern">Filter speichern</button>
+    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#inVerteiler">In Verteiler übernehmen</button>
+  </div>
+</div>
+
+<div class="karte p-0">
+<table class="table table-hover table-sm mb-0 tabelle-unternehmen">
+  <thead class="table-light"><tr>
+    <th class="ps-3"><a href="?{{ parameter_ohne_sort }}&sort={% if sort == 'name' %}-name{% else %}name{% endif %}">Name</a></th>
+    <th>Ort</th>
+    {% for s in spalten %}
+      <th>{% if s.schluessel == 'beschaeftigte' %}<a href="?{{ parameter_ohne_sort }}&sort={% if sort == '-ma' %}ma{% else %}-ma{% endif %}">{{ s.bezeichnung }}</a>{% else %}{{ s.bezeichnung }}{% endif %}</th>
+    {% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for z in zeilen %}
+    <tr>
+      <td class="ps-3"><a class="fw-semibold" href="{{ z.u.get_absolute_url }}" hx-boost="false">{{ z.u.name }}</a></td>
+      <td>{% with s=z.u.hauptstandort %}{% if s %}{{ s.plz }} {{ s.ort }}{% if s.ortsteil %}<div class="small text-muted">{{ s.ortsteil }}</div>{% endif %}{% endif %}{% endwith %}</td>
+      {% for w in z.werte %}
+        <td>{% if w|ist_liste %}{% for t in w %}<span class="badge text-bg-{{ t|farbe }} me-1">{{ t.name|default:t }}</span>{% endfor %}{% elif w %}{{ w }}{% else %}<span class="leer">–</span>{% endif %}</td>
+      {% endfor %}
+    </tr>
+  {% empty %}
+    <tr><td colspan="9" class="text-center text-muted p-4">Keine Unternehmen gefunden.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if seite.has_other_pages %}
+<nav class="mt-2"><ul class="pagination pagination-sm">
+  {% if seite.has_previous %}<li class="page-item"><a class="page-link" href="?{{ parameter }}&seite={{ seite.previous_page_number }}">‹ zurück</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Seite {{ seite.number }} von {{ seite.paginator.num_pages }}</span></li>
+  {% if seite.has_next %}<li class="page-item"><a class="page-link" href="?{{ parameter }}&seite={{ seite.next_page_number }}">weiter ›</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+
+<div class="modal fade" id="filterSpeichern" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:filter_speichern' %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Aktuellen Filter speichern</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="parameter" value="{{ parameter }}">
+    <div class="mb-3"><label class="form-label">Name</label>{{ filter_formular.name }}</div>
+    <div class="form-check">{{ filter_formular.fuer_alle }} <label class="form-check-label" for="id_fuer_alle">Für alle Kolleginnen und Kollegen sichtbar</label></div>
+    <p class="small text-muted mt-2 mb-0">Gespeicherte Filter können als dynamische Verteiler genutzt werden.</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary">Speichern</button></div>
+</form></div></div>
+
+<div class="modal fade" id="inVerteiler" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:ergebnis_in_verteiler' %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">{{ anzahl }} Unternehmen in Verteiler übernehmen</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="parameter" value="{{ parameter }}">
+    <div class="mb-3"><label class="form-label">Fester Verteiler</label>{{ verteiler_formular.verteiler }}</div>
+    <div class="mb-3"><label class="form-label">Wen übernehmen?</label>{{ verteiler_formular.empfaenger }}</div>
+    <p class="small text-muted mb-0">Für eine Liste, die sich selbst aktualisiert: Filter speichern und einen dynamischen Verteiler anlegen.</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary">Übernehmen</button></div>
+</form></div></div>

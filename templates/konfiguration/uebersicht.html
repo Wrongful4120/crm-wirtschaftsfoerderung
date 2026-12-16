@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titel %}Einstellungen{% endblock %}
+{% block inhalt %}
+<h1 class="h4 mb-3">Einstellungen</h1>
+<div class="row g-3">
+  <div class="col-md-6 col-xl-4"><div class="karte h-100">
+    <h2 class="h6">Wer sieht was?</h2>
+    <p class="small text-muted">Pro Rolle festlegen, welche Reiter sichtbar sind und welche Felder ausgeblendet, nur lesbar oder bearbeitbar sind.</p>
+    {% for k, name in objekte %}<a class="btn btn-sm btn-primary me-1" href="{% url 'konfiguration:sichtbarkeit' k %}">{{ name }}</a>{% endfor %}
+  </div></div>
+  <div class="col-md-6 col-xl-4"><div class="karte h-100">
+    <h2 class="h6">Felder und Reiter</h2>
+    <p class="small text-muted">Neue Merkmale ohne Programmierung anlegen, z. B. „Ausbildungsbetrieb“ oder „Flächenbedarf“. Aktuell {{ anzahl_zusatzfelder }} Zusatzfelder.</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:konfiguration_felddefinition_changelist' %}">Felder</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:konfiguration_felddefinition_add' %}">+ Neues Feld</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:konfiguration_reiter_changelist' %}">Reiter</a>
+  </div></div>
+  <div class="col-md-6 col-xl-4"><div class="karte h-100">
+    <h2 class="h6">Tags</h2>
+    <p class="small text-muted">Tag-Gruppen und Tags pflegen, z. B. Netzwerke oder Themen.</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:adressen_taggruppe_changelist' %}">Tag-Gruppen</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:adressen_tag_changelist' %}">Tags</a>
+  </div></div>
+  <div class="col-md-6 col-xl-4"><div class="karte h-100">
+    <h2 class="h6">Benutzer und Rollen</h2>
+    <ul class="small">{% for r in rollen %}<li>{{ r.name }}: {% for b in r.benutzer.all %}{{ b.get_full_name|default:b.username }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">niemand</span>{% endfor %}</li>{% endfor %}</ul>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:auth_user_changelist' %}">Benutzer</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:konfiguration_rolle_changelist' %}">Rollen</a>
+  </div></div>
+  <div class="col-md-6 col-xl-4"><div class="karte h-100">
+    <h2 class="h6">Daten</h2>
+    <p class="small text-muted">Unternehmen aus Excel übernehmen, Branchenkatalog (WZ 2025) pflegen.</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:excel_import' %}">Excel-Import</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:adressen_wzklasse_changelist' %}">WZ-Katalog</a>
+  </div></div>
+  <div class="col-md-6 col-xl-4"><div class="karte h-100">
+    <h2 class="h6">Alle Einstellungen</h2>
+    <p class="small text-muted">Die vollständige Verwaltungsoberfläche mit allen Tabellen.</p>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:index' %}">Verwaltung öffnen</a>
+  </div></div>
+</div>
+{% endblock %}

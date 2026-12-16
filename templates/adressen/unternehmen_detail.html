@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load crm %}
+{% block titel %}{{ u.name }}{% endblock %}
+{% block inhalt %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <a href="{% url 'adressen:unternehmen_liste' %}" class="btn btn-sm btn-outline-secondary">‹ Liste</a>
+  <h1 class="h3 mb-0">{{ u.name }}</h1>
+  {% if u.status != 'aktiv' %}<span class="badge text-bg-secondary">{{ u.get_status_display }}</span>{% endif %}
+  {% for t in u.tags.all %}<span class="badge text-bg-{{ t.farbe }}">{{ t.name }}</span>{% endfor %}
+  {% if ist_admin_user %}<a class="btn btn-sm btn-outline-danger ms-auto" href="{% url 'adressen:unternehmen_loeschen' u.pk %}">Löschen</a>{% endif %}
+</div>
+{% with s=u.hauptstandort %}{% if s %}<p class="text-muted mb-3">{{ s.einzeilig }}{% if s.ortsteil %} · {{ s.ortsteil }}{% endif %}</p>{% endif %}{% endwith %}
+
+{% include "adressen/_reiter_kopf.html" %}
+<div class="karte border-top-0 rounded-top-0">
+{% for r in reiter %}{% if r.rz.reiter.schluessel == aktiv %}
+  {% if r.rz.reiter.typ == 'felder' %}
+    {% if r.rz.bearbeitbar %}<div class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:unternehmen_reiter_bearbeiten' u.pk r.rz.reiter.schluessel %}">Bearbeiten</a></div>{% endif %}
+    {% include "adressen/_felder.html" %}
+  {% elif r.rz.reiter.typ == 'standorte' %}
+    <div class="d-flex justify-content-between mb-2"><strong>Standorte</strong>{% if darf_bearbeiten %}<a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:standort_neu' u.pk %}">+ Standort</a>{% endif %}</div>
+    <table class="table table-sm">
+      <thead><tr><th>Art</th><th>Adresse</th><th>Ortsteil / Gewerbegebiet</th><th>Koordinaten</th><th></th></tr></thead>
+      <tbody>{% for s in standorte %}<tr>
+        <td>{{ s.get_art_display }}{% if s.bezeichnung %}<div class="small text-muted">{{ s.bezeichnung }}</div>{% endif %}</td>
+        <td>{{ s.einzeilig }}</td><td>{{ s.ortsteil|default:"–" }}</td>
+        <td class="small">{% if s.breitengrad %}{{ s.breitengrad }}, {{ s.laengengrad }}{% else %}<span class="leer">–</span>{% endif %}</td>
+        <td class="text-end">{% if darf_bearbeiten %}<a class="btn btn-sm btn-link" href="{% url 'adressen:standort_bearbeiten' u.pk s.pk %}">bearbeiten</a>
+          <form class="d-inline" method="post" action="{% url 'adressen:standort_loeschen' u.pk s.pk %}" onsubmit="return confirm('Standort wirklich entfernen?')">{% csrf_token %}<button class="btn btn-sm btn-link text-danger">entfernen</button></form>{% endif %}</td>
+      </tr>{% empty %}<tr><td colspan="5" class="text-muted">Noch kein Standort erfasst.</td></tr>{% endfor %}</tbody>
+    </table>
+  {% elif r.rz.reiter.typ == 'ansprechpartner' %}
+    <div class="d-flex justify-content-between mb-2"><strong>Ansprechpartner</strong>{% if darf_bearbeiten %}<a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:ansprechpartner_neu' u.pk %}">+ Ansprechpartner</a>{% endif %}</div>
+    <table class="table table-sm">
+      <thead><tr><th>Name</th><th>Funktion</th><th>E-Mail</th><th>Telefon</th><th></th></tr></thead>
+      <tbody>{% for z in zuordnungen %}<tr>
+        <td><a href="{{ z.person.get_absolute_url }}">{{ z.person.voller_name }}</a>{% if z.hauptkontakt %} <span class="badge text-bg-success">Hauptkontakt</span>{% endif %}{% if z.person.serienmail_abgemeldet %} <span class="badge text-bg-warning" title="Von Serienmails abgemeldet">abgemeldet</span>{% endif %}</td>
+        <td>{{ z.funktion|default:"–" }}{% if z.abteilung %}<div class="small text-muted">{{ z.abteilung }}</div>{% endif %}</td>
+        <td>{% if z.person.email %}<a href="mailto:{{ z.person.email }}">{{ z.person.email }}</a>{% else %}–{% endif %}</td>
+        <td>{{ z.person.telefon|default:z.person.mobil|default:"–" }}</td>
+        <td class="text-end">{% if darf_bearbeiten %}<a class="btn btn-sm btn-link" href="{% url 'adressen:zuordnung_bearbeiten' z.pk %}">bearbeiten</a>{% endif %}</td>
+      </tr>{% empty %}<tr><td colspan="5" class="text-muted">Noch keine Ansprechpartner.</td></tr>{% endfor %}</tbody>
+    </table>
+  {% elif r.rz.reiter.typ == 'verlauf' %}
+    {% include "adressen/_verlauf.html" %}
+  {% endif %}
+{% endif %}{% endfor %}
+</div>
+{% endblock %}

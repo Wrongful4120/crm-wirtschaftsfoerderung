@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load crm %}
+{% block titel %}Unternehmen{% endblock %}
+{% block inhalt %}
+<div class="row g-3">
+  <aside class="col-lg-3 col-xl-2">
+    <form class="karte filterleiste" method="get" action="{% url 'adressen:unternehmen_liste' %}"
+          hx-get="{% url 'adressen:unternehmen_liste' %}" hx-target="#ergebnis" hx-push-url="true"
+          hx-trigger="change, keyup changed delay:400ms from:input[type=search], submit">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Filter</strong>
+        <a class="small" href="{% url 'adressen:unternehmen_liste' %}">zurücksetzen</a>
+      </div>
+      <div class="mb-2"><label class="form-label">Suche</label>
+        <input type="search" name="q" value="{{ p.q }}" class="form-control form-control-sm" placeholder="Name, Ort, Person"></div>
+      {% if 'status' in flt.lesbar %}
+      <div class="mb-2"><label class="form-label">Status</label>
+        <select name="status" class="form-select form-select-sm"><option value="">alle</option>
+          {% for k, v in status_liste %}<option value="{{ k }}" {% if p.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      {% if 'wz_haupt' in flt.lesbar %}
+      <div class="mb-2"><label class="form-label">Branche (WZ 2025)</label>
+        <select name="wz" class="form-select form-select-sm"><option value="">alle</option>
+          {% for w in wz_liste %}<option value="{{ w.code }}" {% if p.wz == w.code %}selected{% endif %}>{% if w.ebene == 'abteilung' %}&nbsp;&nbsp;{% elif w.ebene == 'gruppe' %}&nbsp;&nbsp;&nbsp;&nbsp;{% endif %}{{ w.code }} {{ w.bezeichnung|truncatechars:45 }}</option>{% endfor %}
+        </select>
+        <div class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="wz_neben" value="1" id="wzn" {% if p.wz_neben == '1' %}checked{% endif %}><label class="form-check-label" for="wzn">auch Nebenbranchen</label></div>
+      </div>
+      {% endif %}
+      {% if 'beschaeftigte' in flt.lesbar %}
+      <div class="mb-2"><label class="form-label">Beschäftigte</label>
+        <div class="input-group input-group-sm">
+          <input type="number" min="0" name="ma_min" value="{{ p.ma_min }}" class="form-control" placeholder="von">
+          <input type="number" min="0" name="ma_max" value="{{ p.ma_max }}" class="form-control" placeholder="bis">
+        </div></div>
+      {% endif %}
+      {% if 'groessenklasse' in flt.lesbar %}
+      <div class="mb-2"><label class="form-label">Größenklasse</label>
+        {% for k, v in groessen %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="groesse" value="{{ k }}" id="g{{ k }}" {% if k in gewaehlte_groessen %}checked{% endif %}><label class="form-check-label" for="g{{ k }}">{{ v }}</label></div>{% endfor %}
+      </div>
+      {% endif %}
+      {% if 'tags' in flt.lesbar %}
+      <div class="mb-2"><label class="form-label">Tags</label>
+        <select name="tag_modus" class="form-select form-select-sm mb-1">
+          <option value="eine" {% if p.tag_modus != 'alle' %}selected{% endif %}>mindestens eines</option>
+          <option value="alle" {% if p.tag_modus == 'alle' %}selected{% endif %}>alle gewählten</option>
+        </select>
+        <div class="tags-liste border rounded p-1">
+        {% for g in tag_gruppen %}<div class="small text-muted mt-1">{{ g.name }}</div>
+          {% for t in g.tags.all %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="tag" value="{{ t.pk }}" id="t{{ t.pk }}" {% if t.pk|stringformat:'s' in gewaehlte_tags %}checked{% endif %}><label class="form-check-label" for="t{{ t.pk }}">{{ t.name }}</label></div>{% endfor %}
+        {% endfor %}
+        {% for t in tags_ohne_gruppe %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="tag" value="{{ t.pk }}" id="t{{ t.pk }}" {% if t.pk|stringformat:'s' in gewaehlte_tags %}checked{% endif %}><label class="form-check-label" for="t{{ t.pk }}">{{ t.name }}</label></div>{% endfor %}
+        </div></div>
+      {% endif %}
+      <div class="mb-2"><label class="form-label">Ort</label><input type="search" name="ort" value="{{ p.ort }}" class="form-control form-control-sm"></div>
+      <div class="mb-2"><label class="form-label">Ortsteil / Gewerbegebiet</label><input type="search" name="ortsteil" value="{{ p.ortsteil }}" class="form-control form-control-sm"></div>
+      <div class="mb-2"><label class="form-label">PLZ beginnt mit</label><input type="search" name="plz" value="{{ p.plz }}" class="form-control form-control-sm"></div>
+      {% if 'betreuer' in flt.lesbar and betreuer_liste %}
+      <div class="mb-2"><label class="form-label">Betreuer/in</label>
+        <select name="betreuer" class="form-select form-select-sm"><option value="">alle</option>
+          {% for b in betreuer_liste %}<option value="{{ b.pk }}" {% if p.betreuer == b.pk|stringformat:'s' %}selected{% endif %}>{{ b|benutzername }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      {% for f in zusatzfelder %}
+      <div class="mb-2"><label class="form-label">{{ f.bezeichnung }}</label>
+        {% if f.feldtyp == 'zahl' %}
+          {% concat 'zf_' f.schluessel '_min' as nmin %}{% concat 'zf_' f.schluessel '_max' as nmax %}
+          <div class="input-group input-group-sm">
+            <input type="number" step="any" name="{{ nmin }}" value="{{ p|zf_param:nmin }}" class="form-control" placeholder="von">
+            <input type="number" step="any" name="{{ nmax }}" value="{{ p|zf_param:nmax }}" class="form-control" placeholder="bis">
+          </div>
+        {% else %}
+          {% concat 'zf_' f.schluessel as n %}
+          {% if f.feldtyp == 'janein' %}
+            <select name="{{ n }}" class="form-select form-select-sm"><option value="">egal</option><option value="ja" {% if p|zf_param:n == 'ja' %}selected{% endif %}>Ja</option><option value="nein" {% if p|zf_param:n == 'nein' %}selected{% endif %}>Nein</option></select>
+          {% elif f.feldtyp == 'auswahl' %}
+            <select name="{{ n }}" class="form-select form-select-sm"><option value="">alle</option>{% for w in f.auswahl_liste %}<option {% if p|zf_param:n == w %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+          {% elif f.feldtyp == 'mehrfachauswahl' %}
+            <select name="{{ n }}" class="form-select form-select-sm"><option value="">alle</option>{% for w in f.auswahl_liste %}<option {% if p|zf_param:n == w %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+          {% else %}
+            <input type="search" name="{{ n }}" value="{{ p|zf_param:n }}" class="form-control form-control-sm">
+          {% endif %}
+        {% endif %}
+      </div>
+      {% endfor %}
+      <noscript><button class="btn btn-sm btn-primary w-100">Filtern</button></noscript>
+    </form>
+
+    {% if gespeicherte_filter %}
+    <div class="karte mt-3">
+      <strong class="d-block mb-2">Gespeicherte Filter</strong>
+      <ul class="list-unstyled small mb-0">
+      {% for g in gespeicherte_filter %}
+        <li class="d-flex justify-content-between align-items-center mb-1">
+          <a href="{{ g.get_absolute_url }}">{{ g.name }}</a>
+          {% if g.besitzer == user or ist_admin %}
+          <form method="post" action="{% url 'adressen:filter_loeschen' g.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm p-0 text-danger" title="Filter löschen">×</button></form>
+          {% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </aside>
+
+  <section class="col-lg-9 col-xl-10" id="ergebnis">
+    {% include "adressen/_unternehmen_tabelle.html" %}
+  </section>
+</div>
+{% endblock %}

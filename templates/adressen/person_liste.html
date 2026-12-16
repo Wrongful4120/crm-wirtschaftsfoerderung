@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titel %}Personen{% endblock %}
+{% block inhalt %}
+<div class="d-flex align-items-center gap-2 mb-2">
+  <h1 class="h4 mb-0">Personen <span class="badge text-bg-secondary">{{ seite.paginator.count }}</span></h1>
+  <form class="ms-3" method="get"><input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Name, E-Mail, Unternehmen"></form>
+  <a class="btn btn-sm btn-primary ms-auto" href="{% url 'adressen:person_neu' %}">+ Person</a>
+</div>
+<div class="karte p-0"><table class="table table-sm table-hover mb-0">
+  <thead class="table-light"><tr><th class="ps-3">Name</th><th>Unternehmen</th><th>E-Mail</th><th>Telefon</th></tr></thead>
+  <tbody>{% for p in seite %}<tr>
+    <td class="ps-3"><a class="fw-semibold" href="{{ p.get_absolute_url }}">{{ p.nachname }}{% if p.vorname %}, {{ p.vorname }}{% endif %}</a>{% if p.titel %} <span class="text-muted small">{{ p.titel }}</span>{% endif %}</td>
+    <td>{% for z in p.zuordnungen.all %}<a href="{{ z.unternehmen.get_absolute_url }}">{{ z.unternehmen.name }}</a>{% if z.funktion %} <span class="small text-muted">({{ z.funktion }})</span>{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+    <td>{{ p.email|default:"–" }}</td><td>{{ p.telefon|default:p.mobil|default:"–" }}</td>
+  </tr>{% empty %}<tr><td colspan="4" class="text-muted p-3">Keine Personen gefunden.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if seite.has_other_pages %}<nav class="mt-2"><ul class="pagination pagination-sm">
+  {% if seite.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&seite={{ seite.previous_page_number }}">‹ zurück</a></li>{% endif %}
+  <li class="page-item disabled"><span class="page-link">Seite {{ seite.number }} von {{ seite.paginator.num_pages }}</span></li>
+  {% if seite.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&seite={{ seite.next_page_number }}">weiter ›</a></li>{% endif %}
+</ul></nav>{% endif %}
+{% endblock %}

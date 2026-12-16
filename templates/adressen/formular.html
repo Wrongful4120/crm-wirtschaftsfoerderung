@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h4 mb-3">{{ titel }}</h1>
+<form method="post" class="karte" novalidate>{% csrf_token %}
+  {% include "adressen/_formularfelder.html" with form=form %}
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary">Speichern</button>
+    <a class="btn btn-outline-secondary" href="{{ zurueck }}">Abbrechen</a>
+    {% if loeschen_knopf %}<button class="btn btn-outline-danger ms-auto" name="loeschen" value="1" onclick="return confirm('Wirklich?')">{{ loeschen_knopf }}</button>{% endif %}
+  </div>
+</form>
+</div></div>
+{% endblock %}

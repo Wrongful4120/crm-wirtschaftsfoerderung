@@ -1,0 +1,17 @@
+body { background: #f6f7f9; }
+.karte { background: #fff; border: 1px solid #e3e6ea; border-radius: .5rem; padding: 1rem; }
+.filterleiste .form-label { font-size: .8rem; font-weight: 600; margin-bottom: .15rem; color: #555; }
+.filterleiste .mb-2 { margin-bottom: .6rem !important; }
+.tags-liste { max-height: 12rem; overflow-y: auto; }
+.tabelle-unternehmen td { vertical-align: middle; }
+.feldliste dt { font-weight: 600; color: #555; font-size: .85rem; }
+.feldliste dd { margin-bottom: .6rem; }
+.leer { color: #aaa; }
+.matrix th, .matrix td { white-space: nowrap; }
+.matrix .reiterzeile { background: #eef2f7; font-weight: 600; }
+.htmx-request .lade-hinweis { display: inline; }
+.lade-hinweis { display: none; }
+.tabelle-unternehmen { font-size: .9rem; }
+.tabelle-unternehmen a, .table a { text-decoration: none; }
+.tabelle-unternehmen th a { color: inherit; }
+.nav-tabs .nav-link { color: #444; }

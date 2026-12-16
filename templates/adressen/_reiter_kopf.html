@@ -1,0 +1,5 @@
+<ul class="nav nav-tabs mb-0">
+{% for r in reiter %}
+  <li class="nav-item"><a class="nav-link {% if r.rz.reiter.schluessel == aktiv %}active fw-semibold{% endif %}" href="?reiter={{ r.rz.reiter.schluessel }}">{{ r.rz.reiter.name }}</a></li>
+{% endfor %}
+</ul>

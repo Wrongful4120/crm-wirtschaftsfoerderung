@@ -1,0 +1,13 @@
+{% load crm %}
+<table class="table table-sm mb-0">
+  <thead><tr><th>Wann</th><th>Wer</th><th>Was</th></tr></thead>
+  <tbody>
+  {% for e in verlauf %}
+    <tr>
+      <td class="text-nowrap">{{ e.datum|date:"d.m.Y H:i" }}</td>
+      <td>{{ e.benutzer|benutzername }}</td>
+      <td>{{ e.text }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="3" class="text-muted">Noch keine Änderungen.</td></tr>{% endfor %}
+  </tbody>
+</table>

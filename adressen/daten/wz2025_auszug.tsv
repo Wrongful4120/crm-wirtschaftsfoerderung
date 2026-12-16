@@ -1,0 +1,85 @@
+code	bezeichnung	ebene	uebergeordnet
+A	Land- und Forstwirtschaft, Fischerei	abschnitt	
+01	Landwirtschaft, Jagd und damit verbundene Tätigkeiten	abteilung	A
+02	Forstwirtschaft und Holzeinschlag	abteilung	A
+03	Fischerei und Aquakultur	abteilung	A
+B	Bergbau und Gewinnung von Steinen und Erden	abschnitt	
+08	Gewinnung von Steinen und Erden, sonstiger Bergbau	abteilung	B
+C	Verarbeitendes Gewerbe	abschnitt	
+10	Herstellung von Nahrungs- und Futtermitteln	abteilung	C
+10.1	Schlachten und Fleischverarbeitung	gruppe	10
+10.7	Herstellung von Back- und Teigwaren	gruppe	10
+11	Getränkeherstellung	abteilung	C
+16	Herstellung von Holz-, Flecht-, Korb- und Korkwaren (ohne Möbel)	abteilung	C
+17	Herstellung von Papier, Pappe und Waren daraus	abteilung	C
+18	Herstellung von Druckerzeugnissen; Vervielfältigung von bespielten Ton-, Bild- und Datenträgern	abteilung	C
+20	Herstellung von chemischen Erzeugnissen	abteilung	C
+21	Herstellung von pharmazeutischen Erzeugnissen	abteilung	C
+22	Herstellung von Gummi- und Kunststoffwaren	abteilung	C
+22.2	Herstellung von Kunststoffwaren	gruppe	22
+23	Herstellung von Glas und Glaswaren, Keramik, Verarbeitung von Steinen und Erden	abteilung	C
+24	Metallerzeugung und -bearbeitung	abteilung	C
+25	Herstellung von Metallerzeugnissen	abteilung	C
+25.1	Stahl- und Leichtmetallbau	gruppe	25
+25.6	Oberflächenveredlung und Wärmebehandlung; Mechanik	gruppe	25
+26	Herstellung von Datenverarbeitungsgeräten, elektronischen und optischen Erzeugnissen	abteilung	C
+27	Herstellung von elektrischen Ausrüstungen	abteilung	C
+28	Maschinenbau	abteilung	C
+29	Herstellung von Kraftwagen und Kraftwagenteilen	abteilung	C
+31	Herstellung von Möbeln	abteilung	C
+32	Herstellung von sonstigen Waren	abteilung	C
+33	Reparatur, Instandhaltung und Installation von Maschinen und Ausrüstungen	abteilung	C
+D	Energieversorgung	abschnitt	
+35	Energieversorgung	abteilung	D
+E	Wasserversorgung; Abwasser- und Abfallentsorgung und Beseitigung von Umweltverschmutzungen	abschnitt	
+38	Sammlung, Behandlung und Beseitigung von Abfällen; Rückgewinnung	abteilung	E
+F	Baugewerbe	abschnitt	
+41	Hochbau	abteilung	F
+42	Tiefbau	abteilung	F
+43	Vorbereitende Baustellenarbeiten, Bauinstallation und sonstiges Ausbaugewerbe	abteilung	F
+43.2	Bauinstallation	gruppe	43
+G	Handel	abschnitt	
+46	Großhandel	abteilung	G
+47	Einzelhandel	abteilung	G
+H	Verkehr und Lagerei	abschnitt	
+49	Landverkehr und Transport in Rohrfernleitungen	abteilung	H
+52	Lagerei sowie Erbringung von sonstigen Dienstleistungen für den Verkehr	abteilung	H
+I	Gastgewerbe	abschnitt	
+55	Beherbergung	abteilung	I
+56	Gastronomie	abteilung	I
+J	Verlagswesen, Rundfunk sowie Erstellung und Verbreitung von Medieninhalten	abschnitt	
+58	Verlagswesen	abteilung	J
+59	Herstellung, Verleih und Vertrieb von Filmen und Fernsehprogrammen; Tonstudios und Verlegen von Musik	abteilung	J
+K	Telekommunikation, IT-Dienstleistungen und sonstige Informationsdienstleistungen	abschnitt	
+61	Telekommunikation	abteilung	K
+62	Erbringung von Dienstleistungen der Informationstechnologie	abteilung	K
+62.1	Programmiertätigkeiten	gruppe	62
+62.2	Erbringung von Beratungsleistungen auf dem Gebiet der Informationstechnologie	gruppe	62
+63	Rechenzentren, Datenverarbeitung, Hosting und sonstige Informationsdienstleistungen	abteilung	K
+L	Erbringung von Finanz- und Versicherungsdienstleistungen	abschnitt	
+64	Erbringung von Finanzdienstleistungen	abteilung	L
+M	Grundstücks- und Wohnungswesen	abschnitt	
+68	Grundstücks- und Wohnungswesen	abteilung	M
+N	Erbringung von freiberuflichen, wissenschaftlichen und technischen Dienstleistungen	abschnitt	
+69	Rechts- und Steuerberatung, Wirtschaftsprüfung	abteilung	N
+70	Unternehmensführung und Unternehmensberatung	abteilung	N
+71	Architektur- und Ingenieurbüros; technische, physikalische und chemische Untersuchung	abteilung	N
+72	Forschung und Entwicklung	abteilung	N
+73	Werbung, Marktforschung und Öffentlichkeitsarbeit	abteilung	N
+O	Erbringung von sonstigen wirtschaftlichen Dienstleistungen	abschnitt	
+77	Vermietung von beweglichen Sachen	abteilung	O
+78	Vermittlung und Überlassung von Arbeitskräften	abteilung	O
+81	Gebäudebetreuung; Garten- und Landschaftsbau	abteilung	O
+P	Öffentliche Verwaltung, Verteidigung; Sozialversicherung	abschnitt	
+84	Öffentliche Verwaltung, Verteidigung; Sozialversicherung	abteilung	P
+Q	Erziehung und Unterricht	abschnitt	
+85	Erziehung und Unterricht	abteilung	Q
+R	Gesundheits- und Sozialwesen	abschnitt	
+86	Gesundheitswesen	abteilung	R
+87	Heime (ohne Erholungs- und Ferienheime)	abteilung	R
+88	Sozialwesen (ohne Heime)	abteilung	R
+S	Kunst, Sport und Erholung	abschnitt	
+93	Erbringung von Dienstleistungen des Sports, der Unterhaltung und der Erholung	abteilung	S
+T	Erbringung von sonstigen Dienstleistungen	abschnitt	
+95	Reparatur und Instandhaltung von Datenverarbeitungsgeräten und Gebrauchsgütern	abteilung	T
+96	Erbringung von sonstigen überwiegend persönlichen Dienstleistungen	abteilung	T

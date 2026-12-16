@@ -1,0 +1,15 @@
+{% load crm %}
+<dl class="row feldliste mb-0">
+{% for f in r.felder %}
+  <dt class="col-sm-4">{{ f.feld.bezeichnung }}{% if not f.bearbeitbar %} <span class="badge text-bg-light" title="Nur lesen">🔒</span>{% endif %}</dt>
+  <dd class="col-sm-8">
+    {% if f.wert|ist_liste %}
+      {% for t in f.wert %}<span class="badge text-bg-{{ t|farbe }} me-1">{% if t.code %}{{ t }}{% else %}{{ t.name|default:t }}{% endif %}</span>{% empty %}<span class="leer">–</span>{% endfor %}
+    {% elif f.wert %}
+      {% if f.feld.schluessel == 'website' %}<a href="{{ f.wert }}" target="_blank" rel="noopener">{{ f.wert }}</a>
+      {% elif f.feld.schluessel == 'email' %}<a href="mailto:{{ f.wert }}">{{ f.wert }}</a>
+      {% else %}{{ f.wert|linebreaksbr }}{% endif %}
+    {% else %}<span class="leer">–</span>{% endif %}
+  </dd>
+{% endfor %}
+</dl>

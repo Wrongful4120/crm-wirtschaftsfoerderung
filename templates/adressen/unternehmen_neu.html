@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titel %}Neues Unternehmen{% endblock %}
+{% block inhalt %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h4 mb-3">Neues Unternehmen</h1>
+<form method="post" class="karte" novalidate>{% csrf_token %}
+  {% if dubletten %}
+  <div class="alert alert-warning">
+    <strong>Mögliche Dubletten gefunden.</strong> Gibt es das Unternehmen schon?
+    <ul class="mb-2">{% for d in dubletten %}<li><a href="{{ d.get_absolute_url }}" target="_blank">{{ d.name }}</a>{% with s=d.hauptstandort %}{% if s %}, {{ s.plz }} {{ s.ort }}{% endif %}{% endwith %}</li>{% endfor %}</ul>
+    <button class="btn btn-sm btn-warning" name="trotzdem" value="1">Trotzdem neu anlegen</button>
+  </div>
+  {% endif %}
+  <h2 class="h6 text-muted">Adresse (Hauptsitz)</h2>
+  <div class="row">{% for feld in adresse.visible_fields %}<div class="col-md-{% if forloop.counter == 2 or forloop.counter == 3 %}2{% elif forloop.counter == 1 %}8{% else %}4{% endif %} mb-3"><label class="form-label fw-semibold small" for="{{ feld.id_for_label }}">{{ feld.label }}</label>{{ feld }}</div>{% endfor %}</div>
+  <h2 class="h6 text-muted">Angaben</h2>
+  {% include "adressen/_formularfelder.html" with form=form %}
+  <div class="d-flex gap-2"><button class="btn btn-primary">Anlegen</button><a class="btn btn-outline-secondary" href="{% url 'adressen:unternehmen_liste' %}">Abbrechen</a></div>
+</form>
+</div></div>
+{% endblock %}

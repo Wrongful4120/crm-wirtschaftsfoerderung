@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titel %}Ansprechpartner{% endblock %}
+{% block inhalt %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h4 mb-3">Ansprechpartner für {{ u.name }}</h1>
+<form method="post" action="{% url 'adressen:ansprechpartner_verknuepfen' u.pk %}" class="karte mb-3">{% csrf_token %}
+  <h2 class="h6">Vorhandene Person zuordnen</h2>
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">{{ verknuepfen.person }}</div>
+    <div class="col-md-4"><input name="z-funktion" class="form-control" placeholder="Funktion"></div>
+    <div class="col-md-3"><button class="btn btn-outline-primary w-100">Zuordnen</button></div>
+  </div>
+</form>
+<form method="post" class="karte" novalidate>{% csrf_token %}
+  <h2 class="h6">Oder neue Person anlegen</h2>
+  {% include "adressen/_formularfelder.html" with form=form %}
+  <h2 class="h6 text-muted mt-3">Rolle im Unternehmen</h2>
+  {% include "adressen/_formularfelder.html" with form=zuordnung %}
+  <div class="d-flex gap-2"><button class="btn btn-primary">Anlegen</button><a class="btn btn-outline-secondary" href="{{ u.get_absolute_url }}?reiter=ansprechpartner">Abbrechen</a></div>
+</form>
+</div></div>
+{% endblock %}
