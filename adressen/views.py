@@ -19,6 +19,7 @@ from .forms import (
     ImportFormular,
     InVerteilerFormular,
     PersonVerknuepfenFormular,
+    SerienmailAuswahlFormular,
     StandortFormular,
     VerteilerFormular,
     ZuordnungFormular,
@@ -26,6 +27,7 @@ from .forms import (
 )
 from .models import (
     GespeicherterFilter,
+    ListenAnsicht,
     Person,
     Standort,
     Tag,
@@ -66,7 +68,33 @@ SORTIERUNG = {
     "-kontakt": F("letzter_kontakt").desc(nulls_last=True),
 }
 
-LISTEN_SPALTEN = ["wz_haupt", "beschaeftigte", "groessenklasse", "tags"]
+LISTEN_SPALTEN = ["_ort", "wz_haupt", "beschaeftigte", "groessenklasse", "tags", "_kontakt", "_serienmail"]
+# Spalten, die nicht direkt aus einem Feld kommen
+SONDER_SPALTEN = {
+    "_ort": "Ort",
+    "_kontakt": "Letzter pers. Kontakt",
+    "_serienmail": "Letzte Serienmail",
+}
+
+
+def _verfuegbare_spalten(rechte):
+    """Alle Spalten, die die Person sehen darf: (schluessel, bezeichnung, Feld oder None)."""
+    spalten = [("_ort", SONDER_SPALTEN["_ort"], None)]
+    for fz in rechte.felder():
+        if fz.feld.schluessel != "name":
+            spalten.append((fz.feld.schluessel, fz.feld.bezeichnung, fz.feld))
+    spalten += [("_kontakt", SONDER_SPALTEN["_kontakt"], None), ("_serienmail", SONDER_SPALTEN["_serienmail"], None)]
+    return spalten
+
+
+def _gewaehlte_spalten(user):
+    eigene = ListenAnsicht.objects.filter(user=user).first()
+    if eigene and eigene.spalten:
+        return eigene.spalten, True
+    standard = ListenAnsicht.objects.filter(user__isnull=True).first()
+    if standard and standard.spalten:
+        return standard.spalten, False
+    return LISTEN_SPALTEN, False
 
 
 def _kurz(wert, feld):
@@ -95,11 +123,19 @@ def unternehmen_liste(request):
     qs = qs.order_by(SORTIERUNG.get(sortierung, "name"), "name")
 
     seite = Paginator(qs, 50).get_page(request.GET.get("seite"))
-    felder = {f.feld.schluessel: f.feld for f in flt.rechte.felder()}
-    spalten = [felder[s] for s in LISTEN_SPALTEN if s in felder]
-    zeilen = [
-        {"u": u, "werte": [_kurz(dienste.anzeige_wert(u, f), f) for f in spalten]} for u in seite.object_list
-    ]
+    verfuegbar = _verfuegbare_spalten(flt.rechte)
+    gewaehlt, eigene_spalten = _gewaehlte_spalten(request.user)
+    nach_schluessel = {k: (k, b, f) for k, b, f in verfuegbar}
+    spalten = [nach_schluessel[k] for k in gewaehlt if k in nach_schluessel]
+    zeilen = []
+    for u in seite.object_list:
+        zellen = []
+        for k, _, f in spalten:
+            if f is None:
+                zellen.append({"art": k[1:], "wert": None})
+            else:
+                zellen.append({"art": "feld", "wert": _kurz(dienste.anzeige_wert(u, f), f)})
+        zeilen.append({"u": u, "zellen": zellen})
 
     parameter_ohne_seite = request.GET.copy()
     parameter_ohne_seite.pop("seite", None)
@@ -112,13 +148,21 @@ def unternehmen_liste(request):
         rest.pop(a.parameter, None)
         if a.parameter == "tag":
             rest.pop("tag_modus", None)
+        if a.parameter == "ma_min":
+            rest.pop("ma_max", None)
         aktive.append({"filter": a, "entfernen": rest.urlencode()})
 
     kontext = {
         "seite": seite,
         "zeilen": zeilen,
-        "spalten": spalten,
+        "spalten": [{"schluessel": k, "bezeichnung": b} for k, b, _ in spalten],
+        "verfuegbare_spalten": [{"schluessel": k, "bezeichnung": b, "an": k in gewaehlt} for k, b, _ in verfuegbar],
+        "eigene_spalten": eigene_spalten,
         "anzahl": seite.paginator.count,
+        "oder": request.GET.get("verknuepfung") == "oder",
+        "gewaehlte_wz": request.GET.getlist("wz"),
+        "gewaehlte_wz_nicht": request.GET.getlist("wz_nicht"),
+        "gewaehlte_tag_nicht": request.GET.getlist("tag_nicht"),
         "aktive": aktive,
         "parameter": parameter_ohne_seite.urlencode(),
         "parameter_ohne_sort": parameter_ohne_sort.urlencode(),
@@ -132,6 +176,7 @@ def unternehmen_liste(request):
         "gewaehlte_tags": request.GET.getlist("tag"),
         "gewaehlte_groessen": request.GET.getlist("groesse"),
         "wz_liste": WZKlasse.objects.filter(ebene__in=["abschnitt", "abteilung", "gruppe"]).order_by("pfad"),
+        "serienmail_formular": SerienmailAuswahlFormular(),
         "betreuer_liste": get_user_model().objects.filter(betreute_unternehmen__isnull=False).distinct(),
         "zusatzfelder": flt.zusatzfelder(),
         "gespeicherte_filter": GespeicherterFilter.objects.filter(
@@ -142,8 +187,7 @@ def unternehmen_liste(request):
         "darf_anlegen": _darf_bearbeiten(flt.rechte),
         "kontakt_optionen": [("6", "seit 6 Monaten"), ("12", "seit 12 Monaten"), ("24", "seit 2 Jahren"), ("999", "noch nie")],
     }
-    vorlage = "adressen/_unternehmen_tabelle.html" if request.headers.get("HX-Request") else "adressen/unternehmen_liste.html"
-    return render(request, vorlage, kontext)
+    return render(request, "adressen/unternehmen_liste.html", kontext)
 
 
 def unternehmen_export(request):
@@ -472,6 +516,64 @@ def filter_speichern(request):
         return redirect(f.get_absolute_url())
     messages.error(request, "Bitte einen Namen angeben.")
     return redirect(reverse("adressen:unternehmen_liste") + "?" + request.POST.get("parameter", ""))
+
+
+@require_POST
+def spalten_speichern(request):
+    """Speichert die Spaltenauswahl: für sich selbst oder (Admin) als Standard für alle."""
+    rechte = Rechte(request.user, "unternehmen")
+    erlaubt = [k for k, _, _ in _verfuegbare_spalten(rechte)]
+    gewaehlt = [k for k in request.POST.getlist("spalte") if k in erlaubt]
+    zurueck = reverse("adressen:unternehmen_liste") + "?" + request.POST.get("parameter", "")
+    if request.POST.get("zuruecksetzen"):
+        ListenAnsicht.objects.filter(user=request.user).delete()
+        messages.success(request, "Spalten auf den Standard zurückgesetzt.")
+        return redirect(zurueck)
+    if request.POST.get("fuer_alle") and ist_admin(request.user):
+        ansicht = ListenAnsicht.objects.filter(user__isnull=True).first() or ListenAnsicht(user=None)
+        ansicht.spalten = gewaehlt
+        ansicht.save()
+        ListenAnsicht.objects.filter(user=request.user).delete()
+        messages.success(request, "Spalten als Standard für alle gespeichert.")
+    else:
+        ListenAnsicht.objects.update_or_create(user=request.user, defaults={"spalten": gewaehlt})
+        messages.success(request, "Deine Spaltenauswahl ist gespeichert.")
+    return redirect(zurueck)
+
+
+@require_POST
+def serienmail_aus_auswahl(request):
+    """Startet eine Serienmail an die gerade gefilterten Unternehmen.
+
+    Legt dafür im Hintergrund einen gespeicherten Filter und einen dynamischen
+    Verteiler an und öffnet dann den Serienmail-Entwurf.
+    """
+    from django.utils import timezone
+
+    form = SerienmailAuswahlFormular(request.POST)
+    parameter = request.POST.get("parameter", "")
+    if not form.is_valid():
+        messages.error(request, "Bitte einen Namen angeben.")
+        return redirect(reverse("adressen:unternehmen_liste") + "?" + parameter)
+    name = form.cleaned_data["name"].strip()
+    basis, nr = name, 2
+    while Verteiler.objects.filter(name=name).exists():
+        name = f"{basis} ({nr})"
+        nr += 1
+    with transaction.atomic():
+        gespeichert = GespeicherterFilter.objects.create(
+            name=name, besitzer=request.user, fuer_alle=False, parameter=parameter
+        )
+        verteiler = Verteiler.objects.create(
+            name=name,
+            zweck=f"Angelegt aus der Unternehmensliste am {timezone.localtime():%d.%m.%Y %H:%M}",
+            art=Verteiler.ART_DYNAMISCH,
+            verantwortlich=request.user,
+            filter=gespeichert,
+            empfaenger=form.cleaned_data["empfaenger"],
+        )
+    messages.success(request, f"Verteiler „{verteiler}“ angelegt. Jetzt Betreff und Text schreiben.")
+    return redirect(reverse("serienmails:neu") + f"?verteiler={verteiler.pk}")
 
 
 @require_POST

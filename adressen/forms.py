@@ -220,6 +220,18 @@ class InVerteilerFormular(forms.Form):
         _bootstrap(self)
 
 
+class SerienmailAuswahlFormular(forms.Form):
+    name = forms.CharField(
+        max_length=100, label="Name für diese Empfängerliste",
+        widget=forms.TextInput(attrs={"placeholder": "z. B. Einladung Netzwerktreffen Industrie"}),
+    )
+    empfaenger = forms.ChoiceField(choices=Verteiler.EMPFAENGER, label="Wen anschreiben?")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _bootstrap(self)
+
+
 class ImportFormular(forms.Form):
     datei = forms.FileField(label="Excel-Datei (.xlsx)")
 

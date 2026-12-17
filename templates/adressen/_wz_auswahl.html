@@ -1,0 +1,10 @@
+{# Mehrfachauswahl von Branchen mit Suchfeld. Erwartet: feldname, gewaehlt, wz_liste #}
+<input type="search" class="form-control form-control-sm mb-1" placeholder="Branche suchen, z. B. 22 oder Kunststoff" oninput="wzSuchen(this)">
+<div class="border rounded p-1 wz-liste" style="max-height: 210px; overflow-y: auto;">
+  {% for w in wz_liste %}
+  <div class="form-check small wz-eintrag {% if w.ebene == 'abteilung' %}ms-2{% elif w.ebene == 'gruppe' %}ms-4{% endif %}">
+    <input class="form-check-input" type="checkbox" name="{{ feldname }}" value="{{ w.code }}" id="{{ feldname }}{{ forloop.counter }}" {% if w.code in gewaehlt %}checked{% endif %}>
+    <label class="form-check-label" for="{{ feldname }}{{ forloop.counter }}">{% if w.ebene == 'abschnitt' %}<strong>{{ w.code }} {{ w.bezeichnung|truncatechars:60 }}</strong>{% else %}{{ w.code }} {{ w.bezeichnung|truncatechars:60 }}{% endif %}</label>
+  </div>
+  {% endfor %}
+</div>

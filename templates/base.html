@@ -16,7 +16,6 @@
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link {% if bereich == 'unternehmen' %}active{% endif %}" href="{% url 'adressen:unternehmen_liste' %}">Unternehmen</a></li>
-        <li class="nav-item"><a class="nav-link {% if bereich == 'personen' %}active{% endif %}" href="{% url 'adressen:person_liste' %}">Personen</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'kontakte' %}active{% endif %}" href="{% url 'kontakte:liste' %}">Kontakte</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'verteiler' %}active{% endif %}" href="{% url 'adressen:verteiler_liste' %}">Verteiler</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'serienmails' %}active{% endif %}" href="{% url 'serienmails:liste' %}">Serienmails</a></li>
@@ -24,6 +23,8 @@
         <li class="nav-item"><a class="nav-link {% if bereich == 'einstellungen' %}active{% endif %}" href="{% url 'konfiguration:uebersicht' %}">Einstellungen</a></li>
         {% endif %}
       </ul>
+      <a class="btn btn-sm btn-light me-2" href="{% url 'kontakte:neu' %}">☎ Kontakt erfassen</a>
+      <a class="btn btn-sm btn-outline-light me-3" href="{% url 'serienmails:liste' %}">✉ Serienmail</a>
       <span class="navbar-text me-3 small">
         {{ user.get_full_name|default:user.username }}
         {% for r in user.rollen.all %}<span class="badge text-bg-light ms-1">{{ r.name }}</span>{% endfor %}

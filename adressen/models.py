@@ -375,3 +375,23 @@ class Verteiler(models.Model):
 
     def get_absolute_url(self):
         return reverse("adressen:verteiler_detail", args=[self.pk])
+
+
+class ListenAnsicht(models.Model):
+    """Welche Spalten die Unternehmensliste zeigt.
+
+    Ein Eintrag ohne Nutzer ist der Standard für alle (legt die Administration fest);
+    Einträge mit Nutzer sind persönliche Einstellungen.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE, related_name="listen_ansicht"
+    )
+    spalten = models.JSONField(default=list)
+
+    class Meta:
+        verbose_name = "Spaltenauswahl der Unternehmensliste"
+        verbose_name_plural = "Spaltenauswahl der Unternehmensliste"
+
+    def __str__(self):
+        return f"Spalten für {self.user or 'alle (Standard)'}"

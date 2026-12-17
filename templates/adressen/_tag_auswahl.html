@@ -1,0 +1,7 @@
+{# Tag-Checkboxen. Erwartet: feldname, gewaehlt, tag_gruppen, tags_ohne_gruppe #}
+<div class="border rounded p-1" style="max-height: 210px; overflow-y: auto;">
+{% for g in tag_gruppen %}<div class="small text-muted mt-1">{{ g.name }}</div>
+  {% for t in g.tags.all %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="{{ feldname }}" value="{{ t.pk }}" id="{{ feldname }}{{ t.pk }}" {% if t.pk|stringformat:'s' in gewaehlt %}checked{% endif %}><label class="form-check-label" for="{{ feldname }}{{ t.pk }}">{{ t.name }}</label></div>{% endfor %}
+{% endfor %}
+{% for t in tags_ohne_gruppe %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="{{ feldname }}" value="{{ t.pk }}" id="{{ feldname }}{{ t.pk }}" {% if t.pk|stringformat:'s' in gewaehlt %}checked{% endif %}><label class="form-check-label" for="{{ feldname }}{{ t.pk }}">{{ t.name }}</label></div>{% endfor %}
+</div>

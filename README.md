@@ -72,6 +72,22 @@ echten Einsatz geändert werden.
 - **Dublettenprüfung** beim Anlegen, **Änderungsprotokoll** für Unternehmen und Personen.
 - **Excel-Import** mit Vorlage (Einstellungen → Daten).
 
+## Kurzanleitung: die drei häufigsten Aufgaben
+
+1. **Telefonat oder Besuch festhalten:** oben im blauen Menü auf „☎ Kontakt erfassen“ klicken,
+   Firma suchen und auswählen. Oder in der Unternehmensliste in der Zeile auf „☎ erfassen“.
+   Dann Art wählen, Betreff und „Was wurde besprochen?“ ausfüllen, „Kontakt speichern“.
+2. **Unternehmen filtern:** in der Unternehmensliste auf „⚙ Filter“. Links stehen die Bedingungen
+   zum Einschließen (mehrere Branchen möglich, UND oder ODER), rechts in Rot die Ausschlüsse
+   („nicht in Branche …“, „ohne Tag …“). Dann „Filter anwenden“.
+3. **Serienmail an die gefilterten Unternehmen:** nach dem Filtern auf den grünen Knopf
+   „✉ Serienmail an diese … Unternehmen“, Namen vergeben, „Weiter zur Serienmail“, Text schreiben,
+   Vorschau und Testmail prüfen, „Jetzt versenden“ (geht nur ins Testpostfach).
+
+Spalten der Liste stellt jede Person über „▦ Spalten“ selbst ein; die Administration kann dort
+den Standard für alle festlegen. Personen werden über ihr Unternehmen gepflegt
+(Reiter „Ansprechpartner“); die Suche findet auch Personennamen.
+
 ## Was Stufe 2 kann
 
 - **So erfassen Sie ein Telefonat oder einen Besuch:** Unternehmen öffnen, oben auf

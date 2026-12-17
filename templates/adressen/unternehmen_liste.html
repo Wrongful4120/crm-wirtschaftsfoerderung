@@ -1,128 +1,209 @@
 {% extends "base.html" %}
-{% load crm %}
+{% load crm humanize %}
 {% block titel %}Unternehmen{% endblock %}
 {% block inhalt %}
-<div class="row g-3">
-  <aside class="col-lg-3 col-xl-2" id="filterleiste">
-    <form class="karte filterleiste" method="get" action="{% url 'adressen:unternehmen_liste' %}"
-          hx-get="{% url 'adressen:unternehmen_liste' %}" hx-target="#ergebnis" hx-push-url="true"
-          hx-trigger="change, keyup changed delay:400ms from:input[type=search], submit">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <strong>Filter</strong>
-        <a class="small" href="{% url 'adressen:unternehmen_liste' %}">zurücksetzen</a>
-      </div>
-      <div class="mb-2"><label class="form-label">Suche</label>
-        <input type="search" name="q" value="{{ p.q }}" class="form-control form-control-sm" placeholder="Name, Ort, Person"></div>
-      {% if 'status' in flt.lesbar %}
-      <div class="mb-2"><label class="form-label">Status</label>
-        <select name="status" class="form-select form-select-sm"><option value="">alle</option>
-          {% for k, v in status_liste %}<option value="{{ k }}" {% if p.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
-        </select></div>
-      {% endif %}
-      {% if 'wz_haupt' in flt.lesbar %}
-      <div class="mb-2"><label class="form-label">Branche (WZ 2025)</label>
-        <select name="wz" class="form-select form-select-sm"><option value="">alle</option>
-          {% for w in wz_liste %}<option value="{{ w.code }}" {% if p.wz == w.code %}selected{% endif %}>{% if w.ebene == 'abteilung' %}&nbsp;&nbsp;{% elif w.ebene == 'gruppe' %}&nbsp;&nbsp;&nbsp;&nbsp;{% endif %}{{ w.code }} {{ w.bezeichnung|truncatechars:45 }}</option>{% endfor %}
-        </select>
-        <div class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="wz_neben" value="1" id="wzn" {% if p.wz_neben == '1' %}checked{% endif %}><label class="form-check-label" for="wzn">auch Nebenbranchen</label></div>
-      </div>
-      {% endif %}
-      {% if 'beschaeftigte' in flt.lesbar %}
-      <div class="mb-2"><label class="form-label">Beschäftigte</label>
-        <div class="input-group input-group-sm">
-          <input type="number" min="0" name="ma_min" value="{{ p.ma_min }}" class="form-control" placeholder="von">
-          <input type="number" min="0" name="ma_max" value="{{ p.ma_max }}" class="form-control" placeholder="bis">
-        </div></div>
-      {% endif %}
-      {% if 'groessenklasse' in flt.lesbar %}
-      <div class="mb-2"><label class="form-label">Größenklasse</label>
-        {% for k, v in groessen %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="groesse" value="{{ k }}" id="g{{ k }}" {% if k in gewaehlte_groessen %}checked{% endif %}><label class="form-check-label" for="g{{ k }}">{{ v }}</label></div>{% endfor %}
-      </div>
-      {% endif %}
-      {% if 'tags' in flt.lesbar %}
-      <div class="mb-2"><label class="form-label">Tags</label>
-        <select name="tag_modus" class="form-select form-select-sm mb-1">
-          <option value="eine" {% if p.tag_modus != 'alle' %}selected{% endif %}>mindestens eines</option>
-          <option value="alle" {% if p.tag_modus == 'alle' %}selected{% endif %}>alle gewählten</option>
-        </select>
-        <div class="tags-liste border rounded p-1">
-        {% for g in tag_gruppen %}<div class="small text-muted mt-1">{{ g.name }}</div>
-          {% for t in g.tags.all %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="tag" value="{{ t.pk }}" id="t{{ t.pk }}" {% if t.pk|stringformat:'s' in gewaehlte_tags %}checked{% endif %}><label class="form-check-label" for="t{{ t.pk }}">{{ t.name }}</label></div>{% endfor %}
-        {% endfor %}
-        {% for t in tags_ohne_gruppe %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="tag" value="{{ t.pk }}" id="t{{ t.pk }}" {% if t.pk|stringformat:'s' in gewaehlte_tags %}checked{% endif %}><label class="form-check-label" for="t{{ t.pk }}">{{ t.name }}</label></div>{% endfor %}
-        </div></div>
-      {% endif %}
-      <div class="mb-2"><label class="form-label">Ort</label><input type="search" name="ort" value="{{ p.ort }}" class="form-control form-control-sm"></div>
-      <div class="mb-2"><label class="form-label">Ortsteil / Gewerbegebiet</label><input type="search" name="ortsteil" value="{{ p.ortsteil }}" class="form-control form-control-sm"></div>
-      <div class="mb-2"><label class="form-label">PLZ beginnt mit</label><input type="search" name="plz" value="{{ p.plz }}" class="form-control form-control-sm"></div>
-      {% if 'betreuer' in flt.lesbar and betreuer_liste %}
-      <div class="mb-2"><label class="form-label">Betreuer/in</label>
-        <select name="betreuer" class="form-select form-select-sm"><option value="">alle</option>
-          {% for b in betreuer_liste %}<option value="{{ b.pk }}" {% if p.betreuer == b.pk|stringformat:'s' %}selected{% endif %}>{{ b|benutzername }}</option>{% endfor %}
-        </select></div>
-      {% endif %}
-      <div class="mb-2"><label class="form-label">Kein persönlicher Kontakt</label>
-        <select name="ohne_kontakt" class="form-select form-select-sm"><option value="">egal</option>
-          {% for m, t in kontakt_optionen %}<option value="{{ m }}" {% if p.ohne_kontakt == m %}selected{% endif %}>{{ t }}</option>{% endfor %}
-        </select></div>
-      {% for f in zusatzfelder %}
-      <div class="mb-2"><label class="form-label">{{ f.bezeichnung }}</label>
-        {% if f.feldtyp == 'zahl' %}
-          {% concat 'zf_' f.schluessel '_min' as nmin %}{% concat 'zf_' f.schluessel '_max' as nmax %}
-          <div class="input-group input-group-sm">
-            <input type="number" step="any" name="{{ nmin }}" value="{{ p|zf_param:nmin }}" class="form-control" placeholder="von">
-            <input type="number" step="any" name="{{ nmax }}" value="{{ p|zf_param:nmax }}" class="form-control" placeholder="bis">
-          </div>
-        {% else %}
-          {% concat 'zf_' f.schluessel as n %}
-          {% if f.feldtyp == 'janein' %}
-            <select name="{{ n }}" class="form-select form-select-sm"><option value="">egal</option><option value="ja" {% if p|zf_param:n == 'ja' %}selected{% endif %}>Ja</option><option value="nein" {% if p|zf_param:n == 'nein' %}selected{% endif %}>Nein</option></select>
-          {% elif f.feldtyp == 'auswahl' %}
-            <select name="{{ n }}" class="form-select form-select-sm"><option value="">alle</option>{% for w in f.auswahl_liste %}<option {% if p|zf_param:n == w %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>
-          {% elif f.feldtyp == 'mehrfachauswahl' %}
-            <select name="{{ n }}" class="form-select form-select-sm"><option value="">alle</option>{% for w in f.auswahl_liste %}<option {% if p|zf_param:n == w %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>
-          {% else %}
-            <input type="search" name="{{ n }}" value="{{ p|zf_param:n }}" class="form-control form-control-sm">
-          {% endif %}
-        {% endif %}
-      </div>
-      {% endfor %}
-      <noscript><button class="btn btn-sm btn-primary w-100">Filtern</button></noscript>
-    </form>
-
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+  <h1 class="h4 mb-0 me-2">Unternehmen <span class="badge text-bg-secondary">{{ anzahl|intcomma }}</span></h1>
+  <form method="get" class="d-flex" role="search">
+    {% for k, werte in p.lists %}{% if k != 'q' and k != 'seite' %}{% for w in werte %}<input type="hidden" name="{{ k }}" value="{{ w }}">{% endfor %}{% endif %}{% endfor %}
+    <input type="search" name="q" value="{{ p.q }}" class="form-control form-control-sm" style="min-width: 260px" placeholder="Suche: Firma, Ort oder Person">
+  </form>
+  <div class="ms-auto d-flex flex-wrap gap-2">
+    <button class="btn btn-sm {% if aktive %}btn-primary{% else %}btn-outline-primary{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#filterbereich">⚙ Filter{% if aktive %} ({{ aktive|length }}){% endif %}</button>
     {% if gespeicherte_filter %}
-    <div class="karte mt-3">
-      <strong class="d-block mb-2">Gespeicherte Filter</strong>
-      <ul class="list-unstyled small mb-0">
-      {% for g in gespeicherte_filter %}
-        <li class="d-flex justify-content-between align-items-center mb-1">
-          <a href="{{ g.get_absolute_url }}">{{ g.name }}</a>
-          {% if g.besitzer == user or ist_admin %}
-          <form method="post" action="{% url 'adressen:filter_loeschen' g.pk %}">{% csrf_token %}<button class="btn btn-link btn-sm p-0 text-danger" title="Filter löschen">×</button></form>
-          {% endif %}
-        </li>
-      {% endfor %}
-      </ul>
+    <div class="dropdown">
+      <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Gespeicherte Filter</button>
+      <ul class="dropdown-menu">{% for g in gespeicherte_filter %}<li><a class="dropdown-item" href="{{ g.get_absolute_url }}">{{ g.name }}</a></li>{% endfor %}</ul>
     </div>
     {% endif %}
-  </aside>
-
-  <section class="col-lg-9 col-xl-10" id="ergebnis">
-    {% include "adressen/_unternehmen_tabelle.html" %}
-  </section>
+    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#spaltenWaehlen">▦ Spalten</button>
+    <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#serienmailAuswahl">✉ Serienmail an diese {{ anzahl|intcomma }} Unternehmen</button>
+    {% if darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'adressen:unternehmen_neu' %}">+ Unternehmen</a>{% endif %}
+    <div class="dropdown">
+      <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Mehr</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'adressen:unternehmen_export' %}?{{ parameter }}">Excel-Export</a></li>
+        <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#filterSpeichern">Filter speichern</button></li>
+        <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#inVerteiler">In festen Verteiler übernehmen</button></li>
+      </ul>
+    </div>
+  </div>
 </div>
+
+{% if aktive %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+  <span class="small text-muted">{% if oder %}Mindestens eine Bedingung trifft zu:{% else %}Alle Bedingungen treffen zu:{% endif %}</span>
+  {% for a in aktive %}
+    <a class="badge rounded-pill {% if 'nicht' in a.filter.bezeichnung %}text-bg-danger{% else %}text-bg-primary{% endif %} text-decoration-none" href="?{{ a.entfernen }}" title="Filter entfernen">{{ a.filter.bezeichnung }}: {{ a.filter.wert }} ×</a>
+  {% endfor %}
+  <a class="small" href="{% url 'adressen:unternehmen_liste' %}">alle Filter entfernen</a>
+</div>
+{% endif %}
+
+<div class="collapse mb-3" id="filterbereich">
+<form class="karte" method="get" action="{% url 'adressen:unternehmen_liste' %}">
+  <input type="hidden" name="q" value="{{ p.q }}">
+  <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <strong>Filter</strong>
+    <div class="form-check form-check-inline mb-0"><input class="form-check-input" type="radio" name="verknuepfung" value="und" id="vund" {% if not oder %}checked{% endif %}><label class="form-check-label" for="vund"><strong>UND</strong>: alle Bedingungen müssen zutreffen</label></div>
+    <div class="form-check form-check-inline mb-0"><input class="form-check-input" type="radio" name="verknuepfung" value="oder" id="voder" {% if oder %}checked{% endif %}><label class="form-check-label" for="voder"><strong>ODER</strong>: mindestens eine Bedingung trifft zu</label></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="fw-semibold text-success mb-2">✔ Unternehmen, die … (einschließen)</div>
+      <div class="row g-3">
+        {% if 'wz_haupt' in flt.lesbar %}
+        <div class="col-md-6"><label class="form-label">Branchen (WZ 2025), mehrere möglich</label>
+          {% include "adressen/_wz_auswahl.html" with feldname="wz" gewaehlt=gewaehlte_wz %}
+          <div class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="wz_neben" value="1" id="wzn" {% if p.wz_neben == '1' %}checked{% endif %}><label class="form-check-label" for="wzn">auch Nebenbranchen berücksichtigen</label></div>
+        </div>
+        {% endif %}
+        {% if 'tags' in flt.lesbar %}
+        <div class="col-md-6"><label class="form-label">Tags</label>
+          <select name="tag_modus" class="form-select form-select-sm mb-1">
+            <option value="eine" {% if p.tag_modus != 'alle' %}selected{% endif %}>mindestens eines der gewählten Tags</option>
+            <option value="alle" {% if p.tag_modus == 'alle' %}selected{% endif %}>alle gewählten Tags</option>
+          </select>
+          {% include "adressen/_tag_auswahl.html" with feldname="tag" gewaehlt=gewaehlte_tags %}
+        </div>
+        {% endif %}
+        {% if 'status' in flt.lesbar %}
+        <div class="col-md-3"><label class="form-label">Status</label>
+          <select name="status" class="form-select form-select-sm"><option value="">egal</option>
+            {% for k, v in status_liste %}<option value="{{ k }}" {% if p.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+          </select></div>
+        {% endif %}
+        {% if 'beschaeftigte' in flt.lesbar %}
+        <div class="col-md-3"><label class="form-label">Beschäftigte</label>
+          <div class="input-group input-group-sm">
+            <input type="number" min="0" name="ma_min" value="{{ p.ma_min }}" class="form-control" placeholder="von">
+            <input type="number" min="0" name="ma_max" value="{{ p.ma_max }}" class="form-control" placeholder="bis">
+          </div></div>
+        {% endif %}
+        {% if 'groessenklasse' in flt.lesbar %}
+        <div class="col-md-6"><label class="form-label">Größenklasse</label><div>
+          {% for k, v in groessen %}<div class="form-check form-check-inline small"><input class="form-check-input" type="checkbox" name="groesse" value="{{ k }}" id="g{{ k }}" {% if k in gewaehlte_groessen %}checked{% endif %}><label class="form-check-label" for="g{{ k }}">{{ v }}</label></div>{% endfor %}
+        </div></div>
+        {% endif %}
+        <div class="col-md-3"><label class="form-label">Ort</label><input type="text" name="ort" value="{{ p.ort }}" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="form-label">Ortsteil / Gewerbegebiet</label><input type="text" name="ortsteil" value="{{ p.ortsteil }}" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="form-label">PLZ beginnt mit</label><input type="text" name="plz" value="{{ p.plz }}" class="form-control form-control-sm"></div>
+        {% if 'betreuer' in flt.lesbar and betreuer_liste %}
+        <div class="col-md-3"><label class="form-label">Betreuer/in</label>
+          <select name="betreuer" class="form-select form-select-sm"><option value="">egal</option>
+            {% for b in betreuer_liste %}<option value="{{ b.pk }}" {% if p.betreuer == b.pk|stringformat:'s' %}selected{% endif %}>{{ b|benutzername }}</option>{% endfor %}
+          </select></div>
+        {% endif %}
+        <div class="col-md-3"><label class="form-label">Kein persönlicher Kontakt</label>
+          <select name="ohne_kontakt" class="form-select form-select-sm"><option value="">egal</option>
+            {% for m, t in kontakt_optionen %}<option value="{{ m }}" {% if p.ohne_kontakt == m %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select></div>
+        {% for f in zusatzfelder %}
+        <div class="col-md-3"><label class="form-label">{{ f.bezeichnung }}</label>
+          {% if f.feldtyp == 'zahl' %}
+            {% concat 'zf_' f.schluessel '_min' as nmin %}{% concat 'zf_' f.schluessel '_max' as nmax %}
+            <div class="input-group input-group-sm">
+              <input type="number" step="any" name="{{ nmin }}" value="{{ p|zf_param:nmin }}" class="form-control" placeholder="von">
+              <input type="number" step="any" name="{{ nmax }}" value="{{ p|zf_param:nmax }}" class="form-control" placeholder="bis">
+            </div>
+          {% else %}
+            {% concat 'zf_' f.schluessel as n %}
+            {% if f.feldtyp == 'janein' %}
+              <select name="{{ n }}" class="form-select form-select-sm"><option value="">egal</option><option value="ja" {% if p|zf_param:n == 'ja' %}selected{% endif %}>Ja</option><option value="nein" {% if p|zf_param:n == 'nein' %}selected{% endif %}>Nein</option></select>
+            {% elif f.feldtyp == 'auswahl' or f.feldtyp == 'mehrfachauswahl' %}
+              <select name="{{ n }}" class="form-select form-select-sm"><option value="">egal</option>{% for w in f.auswahl_liste %}<option {% if p|zf_param:n == w %}selected{% endif %}>{{ w }}</option>{% endfor %}</select>
+            {% else %}
+              <input type="text" name="{{ n }}" value="{{ p|zf_param:n }}" class="form-control form-control-sm">
+            {% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="border border-danger-subtle rounded p-2 h-100" style="background:#fff8f8">
+        <div class="fw-semibold text-danger mb-2">✘ … aber nicht (ausschließen)</div>
+        {% if 'wz_haupt' in flt.lesbar %}
+        <div class="mb-3"><label class="form-label">Nicht in diesen Branchen</label>
+          {% include "adressen/_wz_auswahl.html" with feldname="wz_nicht" gewaehlt=gewaehlte_wz_nicht %}
+        </div>
+        {% endif %}
+        {% if 'tags' in flt.lesbar %}
+        <div class="mb-3"><label class="form-label">Ohne diese Tags</label>
+          {% include "adressen/_tag_auswahl.html" with feldname="tag_nicht" gewaehlt=gewaehlte_tag_nicht %}
+        </div>
+        {% endif %}
+        <div><label class="form-label">Nicht in Ort / Ortsteil</label><input type="text" name="ort_nicht" value="{{ p.ort_nicht }}" class="form-control form-control-sm"></div>
+        <p class="small text-muted mt-2 mb-0">Ausschlüsse gelten immer, egal ob UND oder ODER gewählt ist.</p>
+      </div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary">Filter anwenden</button>
+    <a class="btn btn-outline-secondary" href="{% url 'adressen:unternehmen_liste' %}">Zurücksetzen</a>
+  </div>
+</form>
+</div>
+
+<section id="ergebnis">
+  {% include "adressen/_unternehmen_tabelle.html" %}
+</section>
+
+<div class="modal fade" id="spaltenWaehlen" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:spalten_speichern' %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Welche Spalten möchtest du sehen?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="parameter" value="{{ parameter }}">
+    <p class="small text-muted">Der Name steht immer vorne. Die Auswahl gilt nur für dich{% if not eigene_spalten %}; gerade siehst du den Standard{% endif %}.</p>
+    <div class="row">{% for s in verfuegbare_spalten %}
+      <div class="col-6"><div class="form-check"><input class="form-check-input" type="checkbox" name="spalte" value="{{ s.schluessel }}" id="sp{{ forloop.counter }}" {% if s.an %}checked{% endif %}><label class="form-check-label" for="sp{{ forloop.counter }}">{{ s.bezeichnung }}</label></div></div>
+    {% endfor %}</div>
+    {% if ist_admin %}<div class="form-check mt-3 border-top pt-2"><input class="form-check-input" type="checkbox" name="fuer_alle" value="1" id="spalle"><label class="form-check-label" for="spalle">Als Standard für alle speichern (Administration)</label></div>{% endif %}
+  </div>
+  <div class="modal-footer">
+    {% if eigene_spalten %}<button class="btn btn-outline-secondary me-auto" name="zuruecksetzen" value="1">Auf Standard zurücksetzen</button>{% endif %}
+    <button class="btn btn-primary">Speichern</button>
+  </div>
+</form></div></div>
+
+<div class="modal fade" id="serienmailAuswahl" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:serienmail_aus_auswahl' %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Serienmail an {{ anzahl|intcomma }} Unternehmen</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="parameter" value="{{ parameter }}">
+    {% if not aktive %}<div class="alert alert-warning small">Es ist kein Filter gesetzt. Die Mail ginge an <strong>alle</strong> Unternehmen. Tipp: erst über „⚙ Filter“ eingrenzen.</div>{% endif %}
+    <div class="mb-3"><label class="form-label">{{ serienmail_formular.name.label }}</label>{{ serienmail_formular.name }}</div>
+    <div class="mb-3"><label class="form-label">{{ serienmail_formular.empfaenger.label }}</label>{{ serienmail_formular.empfaenger }}</div>
+    <p class="small text-muted mb-0">Danach schreibst du Betreff und Text, siehst eine Vorschau und kannst eine Testmail schicken. Versendet wird erst, wenn du auf „Jetzt versenden“ klickst, und auch dann nur ins Testpostfach.</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-success">Weiter zur Serienmail</button></div>
+</form></div></div>
+
+<div class="modal fade" id="filterSpeichern" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:filter_speichern' %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Aktuellen Filter speichern</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="parameter" value="{{ parameter }}">
+    <div class="mb-3"><label class="form-label">Name</label>{{ filter_formular.name }}</div>
+    <div class="form-check">{{ filter_formular.fuer_alle }} <label class="form-check-label" for="id_fuer_alle">Für alle Kolleginnen und Kollegen sichtbar</label></div>
+    <p class="small text-muted mt-2 mb-0">Gespeicherte Filter können als dynamische Verteiler genutzt werden.</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary">Speichern</button></div>
+</form></div></div>
+
+<div class="modal fade" id="inVerteiler" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:ergebnis_in_verteiler' %}">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">{{ anzahl }} Unternehmen in Verteiler übernehmen</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="parameter" value="{{ parameter }}">
+    <div class="mb-3"><label class="form-label">Fester Verteiler</label>{{ verteiler_formular.verteiler }}</div>
+    <div class="mb-3"><label class="form-label">Wen übernehmen?</label>{{ verteiler_formular.empfaenger }}</div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary">Übernehmen</button></div>
+</form></div></div>
+
 <script>
-  // Filterleiste ein- und ausblenden; die Wahl merkt sich der Browser.
-  function filterAnwenden(aus) {
-    document.getElementById("filterleiste").classList.toggle("d-none", aus);
-    const e = document.getElementById("ergebnis");
-    e.classList.toggle("col-lg-9", !aus); e.classList.toggle("col-xl-10", !aus); e.classList.toggle("col-12", aus);
+  function wzSuchen(feld) {
+    const text = feld.value.toLowerCase();
+    feld.nextElementSibling.querySelectorAll(".wz-eintrag").forEach(function (e) {
+      e.style.display = e.textContent.toLowerCase().includes(text) || e.querySelector("input").checked ? "" : "none";
+    });
   }
-  function filterUmschalten() {
-    const aus = localStorage.getItem("filterAus") !== "1";
-    localStorage.setItem("filterAus", aus ? "1" : "0");
-    filterAnwenden(aus);
-  }
-  filterAnwenden(localStorage.getItem("filterAus") === "1");
 </script>
 {% endblock %}

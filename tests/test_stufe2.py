@@ -223,4 +223,4 @@ class KontaktUebersichtTests(Basis):
         antwort = self.client_fuer(self.bp).get("/unternehmen/?q=Übersicht")
         self.assertContains(antwort, "Letzter pers. Kontakt")
         self.assertContains(antwort, "Letzte Serienmail")
-        self.assertContains(antwort, "filterleiste")
+        self.assertContains(antwort, "filterbereich")

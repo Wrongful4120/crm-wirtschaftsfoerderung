@@ -129,6 +129,8 @@ def liste(request):
 
 
 def neu(request):
+    if not request.GET.get("unternehmen") and not request.GET.get("person"):
+        return _unternehmen_waehlen(request)
     unternehmen = get_object_or_404(Unternehmen, pk=request.GET["unternehmen"]) if request.GET.get("unternehmen") else None
     person = get_object_or_404(Person, pk=request.GET["person"]) if request.GET.get("person") else None
     if unternehmen is None and person is not None:
@@ -156,6 +158,22 @@ def neu(request):
         else reverse("kontakte:liste")
     )
     return render(request, "kontakte/formular.html", {"form": form, "unternehmen": unternehmen, "person": person, "zurueck": zurueck})
+
+
+def _unternehmen_waehlen(request):
+    """Erster Schritt beim Erfassen über das Menü: Für welches Unternehmen?"""
+    q = request.GET.get("q", "").strip()
+    treffer = []
+    if q:
+        treffer = (
+            Unternehmen.objects.filter(
+                Q(name__icontains=q) | Q(personen__nachname__icontains=q) | Q(personen__vorname__icontains=q)
+            )
+            .distinct()
+            .order_by("name")[:25]
+        )
+    art = request.GET.get("art", Kontakt.TELEFONAT)
+    return render(request, "kontakte/unternehmen_waehlen.html", {"q": q, "treffer": treffer, "art": art})
 
 
 def detail(request, pk):
