@@ -72,6 +72,14 @@ echten Einsatz geändert werden.
 - **Dublettenprüfung** beim Anlegen, **Änderungsprotokoll** für Unternehmen und Personen.
 - **Excel-Import** mit Vorlage (Einstellungen → Daten).
 
+## Neue Version einspielen (Schritt für Schritt)
+
+1. Im Fenster der alten Version `stopp.bat` doppelklicken (oder das schwarze Fenster schließen).
+2. Die neue Version als ZIP herunterladen (Link bekommst du von Claude, er zeigt direkt auf den richtigen Zweig).
+3. ZIP entpacken, im entpackten Ordner `start.bat` doppelklicken. Das Skript stoppt eine eventuell
+   noch laufende alte Version selbst und baut die neue.
+4. Prüfen: unten auf jeder Seite (und auf der Anmeldeseite) steht „Version: …“ mit Datum.
+
 ## Kurzanleitung: die drei häufigsten Aufgaben
 
 1. **Telefonat oder Besuch festhalten:** oben im blauen Menü auf „☎ Kontakt erfassen“ klicken,

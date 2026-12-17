@@ -1,4 +1,11 @@
+from pathlib import Path
+
+from django.conf import settings
+
 from .rechte import ist_admin
+
+_VERSION_DATEI = Path(settings.BASE_DIR) / "VERSION"
+VERSION = _VERSION_DATEI.read_text(encoding="utf-8").strip() if _VERSION_DATEI.exists() else "Entwicklungsstand"
 
 
 def _bereich(request):
@@ -21,4 +28,5 @@ def benutzerrechte(request):
     return {
         "ist_admin": ist_admin(request.user) if hasattr(request, "user") else False,
         "bereich": _bereich(request),
+        "crm_version": VERSION,
     }

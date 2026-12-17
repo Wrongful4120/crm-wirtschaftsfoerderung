@@ -3,6 +3,9 @@
 # Stopp:  docker compose down        (Daten bleiben erhalten)
 # Reset:  docker compose down -v     (löscht alle Daten, beim nächsten Start neue Demo-Daten)
 
+# Fester Projektname: egal, wie der entpackte Ordner heißt, es läuft immer genau ein CRM.
+name: crm-wirtschaftsfoerderung
+
 services:
   db:
     image: postgres:17
