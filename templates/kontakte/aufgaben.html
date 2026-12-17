@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load crm %}
+{% block titel %}Aufgaben{% endblock %}
+{% block inhalt %}
+<div class="row g-3">
+<section class="col-lg-8">
+  <div class="d-flex align-items-center mb-2">
+    <h1 class="h4 mb-0">Meine Aufgaben</h1>
+    <a class="ms-auto small" href="?erledigt={% if zeige_erledigte %}0{% else %}1{% endif %}">{% if zeige_erledigte %}nur offene zeigen{% else %}auch erledigte zeigen{% endif %}</a>
+  </div>
+  {% include "kontakte/_aufgaben_liste.html" with liste=meine leer="Keine offenen Aufgaben. 🎉" %}
+  <h2 class="h5 mt-4">Von mir an andere vergeben</h2>
+  {% include "kontakte/_aufgaben_liste.html" with liste=vergeben leer="Du hast gerade keine offenen Aufgaben an andere vergeben." zeige_an=True %}
+</section>
+<aside class="col-lg-4">
+  <form method="post" action="{% url 'kontakte:aufgabe_neu' %}" class="karte">{% csrf_token %}
+    <strong class="d-block mb-2">+ Neue Aufgabe{% if neu_fuer %} zu {{ neu_fuer.name }}{% endif %}</strong>
+    {{ form.unternehmen }}
+    {% if neu_fuer %}<input type="hidden" name="zurueck" value="unternehmen">{% endif %}
+    <div class="mb-2"><label class="form-label small fw-semibold">Was ist zu tun?</label>{{ form.titel }}</div>
+    <div class="mb-2"><label class="form-label small fw-semibold">Für wen?</label>{{ form.zugewiesen_an }}</div>
+    <div class="mb-2"><label class="form-label small fw-semibold">Bis wann?</label>{{ form.faellig_am }}</div>
+    <div class="mb-2"><label class="form-label small fw-semibold">Details</label>{{ form.beschreibung }}</div>
+    <button class="btn btn-primary btn-sm">Aufgabe vergeben</button>
+    <div class="form-text">Wer die Aufgabe bekommt, erhält eine Mail (im Prototyp nur ins Testpostfach).</div>
+  </form>
+</aside>
+</div>
+{% endblock %}

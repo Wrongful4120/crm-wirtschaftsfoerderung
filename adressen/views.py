@@ -221,13 +221,17 @@ def unternehmen_export(request):
     return _datei(dienste.unternehmen_export(flt.queryset().order_by("name"), felder), "unternehmen.xlsx")
 
 
-def _kontakt_uebersicht(rechte, kontakte):
-    """Kennzahlen zur Aktivitäten, nur wenn der Reiter für die Rolle sichtbar ist."""
+def _kontakt_uebersicht(rechte, kontakte, unternehmen=None):
+    """Kennzahlen zu den Aktivitäten, nur wenn der Reiter für die Rolle sichtbar ist."""
     if not rechte.reiter_typ_sichtbar("kontakte"):
         return None
     from kontakte.dienste import uebersicht
 
-    return uebersicht(kontakte)
+    ergebnis = uebersicht(kontakte)
+    if unternehmen is not None:
+        ergebnis["offene_aufgaben"] = unternehmen.aufgaben.filter(erledigt=False).select_related("zugewiesen_an")
+        ergebnis["unternehmen"] = unternehmen
+    return ergebnis
 
 
 def _reiter_mit_werten(obj, rechte):
@@ -257,7 +261,7 @@ def unternehmen_detail(request, pk):
     aktiv = request.GET.get("reiter") or reiter[0]["rz"].reiter.schluessel
     kontext = {
         "u": u,
-        "ku": _kontakt_uebersicht(rechte, u.kontakte.all()),
+        "ku": _kontakt_uebersicht(rechte, u.kontakte.all(), u),
         "reiter": reiter,
         "aktiv": aktiv,
         "standorte": u.standorte.all(),
@@ -505,10 +509,13 @@ def person_neu(request):
     if not _darf_bearbeiten(rechte):
         raise PermissionDenied
     Formular = baue_formular_klasse(Person, rechte.felder())
-    form = Formular(request.POST or None)
+    vorgabe = {k: request.GET[k] for k in ("email", "vorname", "nachname") if request.GET.get(k)}
+    form = Formular(request.POST or None, initial=vorgabe)
     if request.method == "POST" and form.is_valid():
         person = form.save()
         messages.success(request, f"{person} wurde angelegt.")
+        if request.GET.get("weiter", "").startswith("/"):
+            return redirect(request.GET["weiter"])
         return redirect(person)
     return render(
         request,

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
 
-from .models import Aktivitaetsart, Kontakt, Thema
+from .models import AktivitaetsFeld, Aktivitaetsart, Aufgabe, Kontakt, Thema
 
 
 @admin.register(Thema)
@@ -10,8 +10,23 @@ class ThemaAdmin(admin.ModelAdmin):
     list_editable = ["reihenfolge", "aktiv"]
 
 
+class AktivitaetsFeldInline(admin.TabularInline):
+    model = AktivitaetsFeld
+    extra = 1
+    fields = ["bezeichnung", "schluessel", "feldtyp", "auswahl", "pflicht", "reihenfolge"]
+    prepopulated_fields = {"schluessel": ["bezeichnung"]}
+
+
+@admin.register(Aufgabe)
+class AufgabeAdmin(SimpleHistoryAdmin):
+    list_display = ["titel", "zugewiesen_an", "faellig_am", "erledigt", "unternehmen"]
+    list_filter = ["erledigt"]
+    raw_id_fields = ["kontakt", "unternehmen"]
+
+
 @admin.register(Aktivitaetsart)
 class AktivitaetsartAdmin(admin.ModelAdmin):
+    inlines = [AktivitaetsFeldInline]
     list_display = ["symbol", "name", "reihenfolge", "aktiv", "mit_dauer", "mit_ort", "ist_system"]
     list_display_links = ["name"]
     list_editable = ["reihenfolge", "aktiv", "mit_dauer", "mit_ort"]

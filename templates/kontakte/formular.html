@@ -1,8 +1,21 @@
 {% extends "base.html" %}
 {% block titel %}Aktivität{% endblock %}
 {% block inhalt %}
-<h1 class="h4 mb-3">{% if bearbeiten %}Aktivität bearbeiten{% else %}Aktivität erfassen{% endif %}</h1>
-<form method="post" novalidate>{% csrf_token %}
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h4 mb-0">{% if bearbeiten %}Aktivität bearbeiten{% elif mailimport %}Mail als Aktivität speichern{% else %}Aktivität erfassen{% endif %}</h1>
+  {% if not bearbeiten and not mailimport %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kontakte:mail_import' %}">📥 Mail-Datei hineinziehen</a>{% endif %}
+</div>
+{% if mailimport %}
+<div class="alert alert-info">
+  <strong>📥 {{ mailimport.dateiname }}</strong> ist eingelesen. Bitte kurz prüfen und unten auf „Speichern“ klicken.
+  {% if mailimport.personen %}<div class="mt-1">Erkannt: {% for p in mailimport.personen %}<span class="badge text-bg-success">👤 {{ p }}</span> {% endfor %}{% if mailimport.unternehmen %}<span class="badge text-bg-success">🏢 {{ mailimport.unternehmen.name }}</span>{% endif %}</div>
+  {% elif mailimport.unternehmen %}<div class="mt-1">Unternehmen über die Mail-Domain erkannt: <span class="badge text-bg-success">🏢 {{ mailimport.unternehmen.name }}</span></div>{% endif %}
+  {% if mailimport.unbekannt %}<div class="mt-1">Noch nicht im CRM:
+    {% for name, adresse in mailimport.unbekannt %}<span class="me-2">{{ name|default:adresse }} &lt;{{ adresse }}&gt; <a class="small" target="_blank" href="{% url 'adressen:person_neu' %}?email={{ adresse|urlencode }}">als Person anlegen ↗</a></span>{% endfor %}
+  </div>{% endif %}
+</div>
+{% endif %}
+<form method="post" novalidate {% if aktion %}action="{{ aktion }}"{% endif %}>{% csrf_token %}
 <div class="row g-3">
   <div class="col-lg-8">
     <div class="karte">

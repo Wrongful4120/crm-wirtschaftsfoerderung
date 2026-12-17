@@ -1,0 +1,23 @@
+{% load crm %}
+<div class="list-group">
+{% for a in liste %}
+  <div class="list-group-item d-flex gap-3 align-items-start" id="aufgabe-{{ a.pk }}">
+    <form method="post" action="{% url 'kontakte:aufgabe_erledigt' a.pk %}">{% csrf_token %}
+      <input type="hidden" name="weiter" value="{{ request.get_full_path }}">
+      <button class="btn btn-sm {% if a.erledigt %}btn-success{% else %}btn-outline-success{% endif %}" title="{% if a.erledigt %}wieder öffnen{% else %}als erledigt markieren{% endif %}">✓</button>
+    </form>
+    <div class="flex-grow-1 {% if a.erledigt %}text-decoration-line-through text-muted{% endif %}">
+      <div class="fw-semibold">{{ a.titel }}</div>
+      <div class="small text-muted">
+        {% if zeige_an %}für {{ a.zugewiesen_an|benutzername }} · {% else %}von {{ a.erstellt_von|benutzername }} · {% endif %}
+        {% if a.unternehmen %}<a href="{{ a.unternehmen.get_absolute_url }}">{{ a.unternehmen.name }}</a> · {% endif %}
+        {% if a.kontakt %}<a href="{{ a.kontakt.get_absolute_url }}">aus: {{ a.kontakt.betreff }}</a>{% endif %}
+      </div>
+      {% if a.beschreibung %}<div class="small mt-1">{{ a.beschreibung|linebreaksbr }}</div>{% endif %}
+    </div>
+    {% if a.faellig_am %}<span class="badge {% if not a.erledigt and a.faellig_am < heute %}text-bg-danger{% elif not a.erledigt and a.faellig_am == heute %}text-bg-warning{% else %}text-bg-light border{% endif %}">bis {{ a.faellig_am|date:"d.m." }}</span>{% endif %}
+  </div>
+{% empty %}
+  <div class="list-group-item text-muted">{{ leer }}</div>
+{% endfor %}
+</div>

@@ -90,8 +90,15 @@ echten Einsatz geändert werden.
 3. **Unternehmen filtern:** Unternehmensliste → „⚙ Filter“ (mehrere Branchen, UND/ODER, rote Ausschlüsse).
 4. **Serienmail:** nach dem Filtern grüner Knopf „✉ Serienmail an diese … Unternehmen“. Jede versendete
    Mail steht danach bei jedem angeschriebenen Unternehmen unter „Aktivitäten“ → „Serienmails“.
-5. **Eigene Aktivitätsarten und Themen:** Einstellungen → „Aktivitätsarten“ (Name, Symbol, ob Dauer/Ort
-   abgefragt werden). Neue Themen kann jede Person direkt beim Erfassen eintippen.
+5. **Aufgabe an Kolleg:innen geben:** beim Erfassen einer Aktivität im blauen Kasten „📌 Aufgabe …“
+   Person, Text und Datum wählen. Oder Menü „Aufgaben“ → „+ Neue Aufgabe“. Die Person bekommt eine Mail
+   (im Prototyp nur ins Testpostfach) und sieht die Zahl offener Aufgaben gelb im Menü. Abhaken mit ✓.
+6. **Mail aus Outlook übernehmen:** Mail aus Outlook auf den Desktop ziehen (es entsteht eine .msg-Datei),
+   dann „Aktivitäten“ → „📥 Mail importieren“ und die Datei ins Feld ziehen. Das CRM erkennt bekannte
+   Personen und Firmen über die Mailadresse; Unbekannte kann man direkt als Person anlegen.
+7. **Eigene Aktivitätsarten, Felder und Themen:** Einstellungen → „Aktivitätsarten“ (Name, Symbol, ob Dauer/Ort
+   abgefragt werden). In einer Art unten „Eigene Felder“ ergänzen, z. B. „Messe“ oder „Teilnehmerzahl“;
+   sie erscheinen nur bei dieser Art. Neue Themen kann jede Person direkt beim Erfassen eintippen.
 
 Spalten der Liste stellt jede Person über „▦ Spalten“ selbst ein; die Administration kann dort
 den Standard für alle festlegen.
@@ -100,6 +107,8 @@ den Standard für alle festlegen.
 
 Die laufende Version steht unten auf jeder Seite und auf der Anmeldeseite.
 
+- **2.4** (17.12.2026): Aufgaben an Kolleg:innen mit Mail-Benachrichtigung, Mail-Import per Drag & Drop
+  (.msg und .eml) mit Abgleich über die Mailadresse, eigene Felder je Aktivitätsart.
 - **2.3** (17.12.2026): „Aktivität“ statt „Kontakt“, erst schreiben und später zuordnen,
   Suchvorschläge beim Tippen, Aktivitätsarten konfigurierbar, neue Themen beim Erfassen.
 - **2.2** (17.12.2026): Filterbereich mit UND/ODER und Ausschlüssen, Spaltenauswahl, Serienmail aus der Liste.

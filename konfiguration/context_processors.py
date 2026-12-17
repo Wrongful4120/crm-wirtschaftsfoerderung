@@ -24,9 +24,19 @@ def _bereich(request):
     return "unternehmen"
 
 
+def _offene_aufgaben(request):
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return 0
+    from kontakte.models import Aufgabe
+
+    return Aufgabe.objects.filter(zugewiesen_an=user, erledigt=False).count()
+
+
 def benutzerrechte(request):
     return {
         "ist_admin": ist_admin(request.user) if hasattr(request, "user") else False,
         "bereich": _bereich(request),
         "crm_version": VERSION,
+        "offene_aufgaben": _offene_aufgaben(request),
     }

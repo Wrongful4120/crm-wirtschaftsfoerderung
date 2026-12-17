@@ -17,6 +17,7 @@
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link {% if bereich == 'unternehmen' %}active{% endif %}" href="{% url 'adressen:unternehmen_liste' %}">Unternehmen</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'kontakte' %}active{% endif %}" href="{% url 'kontakte:liste' %}">Aktivitäten</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'aufgaben' %}active{% endif %}" href="{% url 'kontakte:aufgaben' %}">Aufgaben{% if offene_aufgaben %} <span class="badge text-bg-warning">{{ offene_aufgaben }}</span>{% endif %}</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'verteiler' %}active{% endif %}" href="{% url 'adressen:verteiler_liste' %}">Verteiler</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'serienmails' %}active{% endif %}" href="{% url 'serienmails:liste' %}">Serienmails</a></li>
         {% if ist_admin %}
@@ -28,8 +29,7 @@
                hx-get="{% url 'adressen:vorschlaege' %}?ziel=navigation" hx-trigger="input changed delay:250ms, search" hx-target="#nav-vorschlaege">
         <div id="nav-vorschlaege" class="position-absolute" style="z-index: 1050; top: 100%; min-width: 420px"></div>
       </div>
-      <a class="btn btn-sm btn-light me-2 text-nowrap" href="{% url 'kontakte:neu' %}">✎ Aktivität erfassen</a>
-      <a class="btn btn-sm btn-outline-light me-3 text-nowrap" href="{% url 'serienmails:liste' %}">✉ Serienmail</a>
+      <a class="btn btn-sm btn-light me-3 text-nowrap" href="{% url 'kontakte:neu' %}">✎ Aktivität erfassen</a>
       <span class="navbar-text me-3 small">
         {{ user.get_full_name|default:user.username }}
         {% for r in user.rollen.all %}<span class="badge text-bg-light ms-1">{{ r.name }}</span>{% endfor %}

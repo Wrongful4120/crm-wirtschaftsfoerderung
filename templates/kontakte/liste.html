@@ -6,7 +6,8 @@
 <section class="col-lg-8">
   <div class="d-flex align-items-center gap-2 mb-2">
     <h1 class="h4 mb-0">Aktivitäten <span class="badge text-bg-secondary">{{ seite.paginator.count }}</span></h1>
-    <a class="btn btn-sm btn-primary ms-auto" href="{% url 'kontakte:neu' %}?art=notiz">+ Aktivität erfassen</a>
+    <a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kontakte:mail_import' %}">📥 Mail importieren</a>
+    <a class="btn btn-sm btn-primary" href="{% url 'kontakte:neu' %}">+ Aktivität erfassen</a>
   </div>
   {% if ohne_zuordnung %}<div class="alert alert-warning py-2 small">Du hast <strong>{{ ohne_zuordnung }}</strong> Aktivität{{ ohne_zuordnung|pluralize:"en" }} ohne Zuordnung. <a href="?zuordnung=ohne">Jetzt anzeigen und zuordnen</a></div>{% endif %}
   <form method="get" class="karte mb-3 row g-2 align-items-end mx-0">

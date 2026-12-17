@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from adressen.forms import _bootstrap
 from adressen.models import Person
 
-from .models import Aktivitaetsart, Kontakt, Thema
+from .models import AktivitaetsFeld, Aktivitaetsart, Aufgabe, Kontakt, Thema
 
 
 def _name(u):
@@ -18,7 +18,40 @@ def art_auswahl(mit_system=False, aktuell=None):
     return [(a.schluessel, a.name) for a in qs if a.aktiv or a.schluessel == aktuell or mit_system]
 
 
+def _feld_fuer(f):
+    """Formularfeld für ein eigenes Feld einer Aktivitätsart."""
+    attrs = {"class": "form-control"}
+    if f.feldtyp == AktivitaetsFeld.LANGTEXT:
+        return forms.CharField(label=f.bezeichnung, required=False, widget=forms.Textarea(attrs={**attrs, "rows": 2}))
+    if f.feldtyp == AktivitaetsFeld.ZAHL:
+        return forms.DecimalField(label=f.bezeichnung, required=False, widget=forms.NumberInput(attrs=attrs))
+    if f.feldtyp == AktivitaetsFeld.DATUM:
+        return forms.DateField(label=f.bezeichnung, required=False, widget=forms.DateInput(attrs={**attrs, "type": "date"}))
+    if f.feldtyp == AktivitaetsFeld.JANEIN:
+        return forms.BooleanField(label=f.bezeichnung, required=False, widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
+    if f.feldtyp == AktivitaetsFeld.AUSWAHL:
+        return forms.ChoiceField(
+            label=f.bezeichnung, required=False, choices=[("", "–")] + [(w, w) for w in f.auswahl_liste],
+            widget=forms.Select(attrs={"class": "form-select"}),
+        )
+    return forms.CharField(label=f.bezeichnung, required=False, widget=forms.TextInput(attrs=attrs))
+
+
+def _benutzer():
+    return get_user_model().objects.filter(is_active=True).order_by("first_name", "last_name")
+
+
 class KontaktFormular(forms.ModelForm):
+    aufgabe_an = forms.ModelChoiceField(
+        queryset=get_user_model().objects.none(), required=False, label="Aufgabe für", empty_label="– keine Aufgabe –"
+    )
+    aufgabe_titel = forms.CharField(
+        required=False, max_length=200, label="Was ist zu tun?",
+        widget=forms.TextInput(attrs={"placeholder": "z. B. Förderprogramm heraussuchen und zuschicken"}),
+    )
+    aufgabe_faellig = forms.DateField(
+        required=False, label="Bis wann?", widget=forms.DateInput(attrs={"type": "date"})
+    )
     neue_themen = forms.CharField(
         required=False,
         label="Neues Thema",
@@ -79,9 +112,68 @@ class KontaktFormular(forms.ModelForm):
         self.fields["beteiligte"].queryset = get_user_model().objects.filter(is_active=True)
         self.fields["beteiligte"].label_from_instance = _name
         self.fields["beteiligte"].widget = forms.CheckboxSelectMultiple(choices=self.fields["beteiligte"].choices)
+        self.fields["aufgabe_an"].queryset = _benutzer()
+        self.fields["aufgabe_an"].label_from_instance = _name
         _bootstrap(self)
+        # Eigene Felder je Aktivitätsart (werden je nach gewählter Art ein- und ausgeblendet)
+        self.zusatz_gruppen = []
+        werte = self.instance.zusatzfelder if self.instance.pk else {}
+        for art in Aktivitaetsart.objects.filter(ist_system=False).prefetch_related("felder"):
+            namen = []
+            for f in art.felder.all():
+                name = f"zf_{art.schluessel}_{f.schluessel}"
+                self.fields[name] = _feld_fuer(f)
+                self.fields[name].pflicht = f.pflicht
+                if self.instance.pk and self.instance.art == art.schluessel and f.schluessel in werte:
+                    self.initial[name] = werte[f.schluessel]
+                namen.append(name)
+            if namen:
+                self.zusatz_gruppen.append({"art": art.schluessel, "felder": [self[n] for n in namen]})
+
+    def clean(self):
+        daten = super().clean()
+        art = daten.get("art")
+        for f in AktivitaetsFeld.objects.filter(art__schluessel=art, pflicht=True):
+            name = f"zf_{art}_{f.schluessel}"
+            if daten.get(name) in (None, ""):
+                self.add_error(name, "Bitte ausfüllen.")
+        if daten.get("aufgabe_an") and not daten.get("aufgabe_titel"):
+            self.add_error("aufgabe_titel", "Bitte kurz beschreiben, was zu tun ist.")
+        return daten
+
+    def _zusatzwerte(self):
+        art = self.cleaned_data.get("art")
+        werte = {}
+        for f in AktivitaetsFeld.objects.filter(art__schluessel=art):
+            wert = self.cleaned_data.get(f"zf_{art}_{f.schluessel}")
+            if wert in (None, ""):
+                continue
+            if hasattr(wert, "isoformat"):
+                wert = wert.isoformat()
+            elif f.feldtyp == AktivitaetsFeld.ZAHL:
+                wert = float(wert)
+            werte[f.schluessel] = wert
+        return werte
+
+    def aufgabe_anlegen(self, kontakt, user):
+        """Legt die optionale Aufgabe aus dem Formular an; gibt sie zurück (oder None)."""
+        an = self.cleaned_data.get("aufgabe_an")
+        if not an:
+            return None
+        if kontakt.vertraulich:
+            kontakt.beteiligte.add(an)  # damit die Person den Inhalt sehen darf
+        return Aufgabe.objects.create(
+            titel=self.cleaned_data["aufgabe_titel"],
+            faellig_am=self.cleaned_data.get("aufgabe_faellig"),
+            zugewiesen_an=an,
+            erstellt_von=user,
+            kontakt=kontakt,
+            unternehmen=kontakt.unternehmen,
+            beschreibung=kontakt.ergebnis,
+        )
 
     def save(self, commit=True):
+        self.instance.zusatzfelder = self._zusatzwerte()
         kontakt = super().save(commit=commit)
         if commit:
             self.themen_anlegen(kontakt)
@@ -124,3 +216,21 @@ class KontaktFilterFormular(forms.Form):
         _bootstrap(self)
         for f in self.fields.values():
             f.widget.attrs["class"] = f.widget.attrs.get("class", "") + " form-control-sm form-select-sm"
+
+
+class AufgabeFormular(forms.ModelForm):
+    class Meta:
+        model = Aufgabe
+        fields = ["titel", "zugewiesen_an", "faellig_am", "unternehmen", "beschreibung"]
+        widgets = {
+            "faellig_am": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "beschreibung": forms.Textarea(attrs={"rows": 3}),
+        }
+        labels = {"unternehmen": "Unternehmen (optional)", "beschreibung": "Details"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["zugewiesen_an"].queryset = _benutzer()
+        self.fields["zugewiesen_an"].label_from_instance = _name
+        self.fields["unternehmen"].widget = forms.HiddenInput()
+        _bootstrap(self)

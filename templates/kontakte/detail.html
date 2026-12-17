@@ -19,9 +19,11 @@
   <dt class="col-sm-3">Themen</dt><dd class="col-sm-9">{% for t in k.themen.all %}<span class="badge text-bg-light border">{{ t }}</span> {% empty %}–{% endfor %}</dd>
   {% if k.serienmail %}<dt class="col-sm-3">Serienmail</dt><dd class="col-sm-9"><a href="{{ k.serienmail.get_absolute_url }}">{{ k.serienmail }}</a></dd>{% endif %}
   {% if k.inhalt_sichtbar %}
+  {% for b, w in k.zusatzwerte %}<dt class="col-sm-3">{{ b }}</dt><dd class="col-sm-9">{{ w }}</dd>{% endfor %}
   <dt class="col-sm-3">Notiz</dt><dd class="col-sm-9">{{ k.notiz|linebreaksbr|default:"–" }}</dd>
   <dt class="col-sm-3">Nächste Schritte</dt><dd class="col-sm-9">{{ k.ergebnis|linebreaksbr|default:"–" }}</dd>
   {% else %}<dt class="col-sm-3">Inhalt</dt><dd class="col-sm-9 text-muted fst-italic">vertraulich</dd>{% endif %}
+  {% if k.aufgaben.all %}<dt class="col-sm-3">Aufgaben</dt><dd class="col-sm-9">{% for a in k.aufgaben.all %}<div><a href="{% url 'kontakte:aufgaben' %}#aufgabe-{{ a.pk }}">📌 {{ a.titel }}</a> <span class="small text-muted">für {{ a.zugewiesen_an.get_full_name|default:a.zugewiesen_an.username }}{% if a.erledigt %} · erledigt{% endif %}</span></div>{% endfor %}</dd>{% endif %}
   {% if k.wiedervorlage %}<dt class="col-sm-3">Wiedervorlage</dt><dd class="col-sm-9">{{ k.wiedervorlage|date:"d.m.Y" }}
     {% if k.wiedervorlage_erledigt %}<span class="badge text-bg-success">erledigt</span>{% else %}
     <form class="d-inline" method="post" action="{% url 'kontakte:wiedervorlage_erledigt' k.pk %}">{% csrf_token %}<input type="hidden" name="weiter" value="{{ k.get_absolute_url }}"><button class="btn btn-sm btn-outline-success">erledigt</button></form>{% endif %}</dd>{% endif %}

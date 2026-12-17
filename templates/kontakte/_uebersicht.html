@@ -20,12 +20,14 @@
     <div class="col-md-2 small">
       <div><strong>{{ ku.anzahl_persoenlich }}</strong> persönliche Aktivitäten</div>
       <div><strong>{{ ku.anzahl_masse }}</strong> Serienmails</div>
+      {% for a in ku.offene_aufgaben %}<div><a class="badge text-bg-warning text-decoration-none" href="{% url 'kontakte:aufgaben' %}#aufgabe-{{ a.pk }}">📌 {{ a.titel|truncatechars:28 }} ({{ a.zugewiesen_an|benutzername }})</a></div>{% endfor %}
       {% for w in ku.offene_wiedervorlagen %}<div><span class="badge text-bg-info">Wiedervorlage {{ w.wiedervorlage|date:"d.m." }}</span></div>{% endfor %}
     </div>
     <div class="col-md-3 text-md-end">
       <a class="btn btn-primary btn-sm mb-1" href="?reiter=kontakte&erfassen=telefonat">☎ Telefonat erfassen</a>
       <a class="btn btn-primary btn-sm mb-1" href="?reiter=kontakte&erfassen=besuch">🏭 Besuch erfassen</a>
       <a class="btn btn-outline-primary btn-sm mb-1" href="?reiter=kontakte">Alle Aktivitäten ansehen</a>
+      {% if ku.unternehmen %}<a class="btn btn-outline-primary btn-sm mb-1" href="{% url 'kontakte:aufgaben' %}?unternehmen={{ ku.unternehmen.pk }}">📌 Aufgabe vergeben</a>{% endif %}
     </div>
   </div>
 </div>

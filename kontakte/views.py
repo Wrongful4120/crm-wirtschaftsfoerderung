@@ -12,8 +12,10 @@ from django.views.decorators.http import require_POST
 from adressen.models import Person, Unternehmen
 from konfiguration.rechte import Rechte, ist_admin
 
-from .forms import KontaktFilterFormular, KontaktFormular
-from .models import Kontakt, arten_dict
+from . import mailimport
+from .aufgaben import benachrichtigen
+from .forms import AufgabeFormular, KontaktFilterFormular, KontaktFormular
+from .models import Aufgabe, Kontakt, arten_dict
 
 
 def _sichtbar(kontakte, user):
@@ -168,6 +170,7 @@ def neu(request):
             kontakt.erfasst_von = request.user
             kontakt.save()
             form.save_m2m()
+            _aufgabe_aus_formular(request, form, kontakt)
             if kontakt.ist_zugeordnet:
                 messages.success(request, f"{kontakt.get_art_display()} gespeichert.")
             else:
@@ -189,6 +192,20 @@ def neu(request):
             "zurueck": request.META.get("HTTP_REFERER") or reverse("kontakte:liste"),
         },
     )
+
+
+def _aufgabe_aus_formular(request, form, kontakt):
+    aufgabe = form.aufgabe_anlegen(kontakt, request.user)
+    if aufgabe:
+        _aufgabe_melden(request, aufgabe)
+
+
+def _aufgabe_melden(request, aufgabe):
+    name = aufgabe.zugewiesen_an.get_full_name() or aufgabe.zugewiesen_an.username
+    if benachrichtigen(aufgabe):
+        messages.info(request, f"Aufgabe an {name} vergeben, Benachrichtigung ist im Testpostfach.")
+    else:
+        messages.info(request, f"Aufgabe an {name} vergeben.")
 
 
 def _zusatz_personen(unternehmen, gewaehlt):
@@ -240,6 +257,7 @@ def bearbeiten(request, pk):
             kontakt.unternehmen = unternehmen
             kontakt.save()
             form.save_m2m()
+            _aufgabe_aus_formular(request, form, kontakt)
             messages.success(request, "Gespeichert.")
             return redirect(kontakt)
         gewaehlt = [int(x) for x in request.POST.getlist("personen") if x.isdigit()]
@@ -266,3 +284,95 @@ def wiedervorlage_erledigt(request, pk):
     kontakt.save(update_fields=["wiedervorlage_erledigt"])
     messages.success(request, "Wiedervorlage erledigt.")
     return redirect(request.POST.get("weiter") or "kontakte:liste")
+
+
+# =========================================================================== Aufgaben
+
+
+def aufgaben(request):
+    """Meine Aufgaben und die, die ich anderen gegeben habe."""
+    zeige_erledigte = request.GET.get("erledigt") == "1"
+    basis = Aufgabe.objects.select_related("zugewiesen_an", "erstellt_von", "unternehmen", "kontakt")
+    meine = basis.filter(zugewiesen_an=request.user)
+    vergeben = basis.filter(erstellt_von=request.user).exclude(zugewiesen_an=request.user)
+    if not zeige_erledigte:
+        meine, vergeben = meine.filter(erledigt=False), vergeben.filter(erledigt=False)
+    unternehmen = Unternehmen.objects.filter(pk=request.GET.get("unternehmen") or 0).first()
+    form = AufgabeFormular(initial={"zugewiesen_an": request.user, "unternehmen": unternehmen})
+    return render(
+        request,
+        "kontakte/aufgaben.html",
+        {"meine": meine, "vergeben": vergeben, "form": form, "zeige_erledigte": zeige_erledigte,
+         "heute": timezone.localdate(), "neu_fuer": unternehmen},
+    )
+
+
+@require_POST
+def aufgabe_neu(request):
+    form = AufgabeFormular(request.POST)
+    if form.is_valid():
+        aufgabe = form.save(commit=False)
+        aufgabe.erstellt_von = request.user
+        aufgabe.save()
+        _aufgabe_melden(request, aufgabe)
+        if aufgabe.unternehmen and request.POST.get("zurueck") == "unternehmen":
+            return redirect(aufgabe.unternehmen)
+    else:
+        messages.error(request, "Bitte „Was ist zu tun?“ und „Für wen?“ ausfüllen.")
+    return redirect("kontakte:aufgaben")
+
+
+@require_POST
+def aufgabe_erledigt(request, pk):
+    aufgabe = get_object_or_404(Aufgabe, pk=pk)
+    if request.user not in (aufgabe.zugewiesen_an, aufgabe.erstellt_von) and not ist_admin(request.user):
+        raise PermissionDenied
+    aufgabe.erledigt = not aufgabe.erledigt
+    aufgabe.erledigt_am = timezone.now() if aufgabe.erledigt else None
+    aufgabe.save()
+    messages.success(request, "Aufgabe erledigt. 👍" if aufgabe.erledigt else "Aufgabe wieder geöffnet.")
+    return redirect(request.POST.get("weiter") or "kontakte:aufgaben")
+
+
+# =========================================================================== Mail-Import
+
+
+def mail_import(request):
+    """Mail-Datei hineinziehen: auslesen, abgleichen, als Aktivität vorbereiten."""
+    if request.method != "POST" or not request.FILES.get("datei"):
+        return render(request, "kontakte/mail_import.html")
+    try:
+        mail = mailimport.lies_mail(request.FILES["datei"])
+    except mailimport.MailFehler as fehler:
+        messages.error(request, str(fehler))
+        return render(request, "kontakte/mail_import.html")
+    treffer = mailimport.abgleich(mail)
+    unternehmen = treffer["unternehmen"]
+    absender = mail.absender[0] or mail.absender[1]
+    notiz = f"Von: {absender}\nAn: {', '.join(n or a for n, a in mail.empfaenger)}\n\n{mail.text}"
+    initial = {
+        "art": treffer["art"],
+        "betreff": (mail.betreff or "(ohne Betreff)")[:200],
+        "zeitpunkt": mailimport.zeitpunkt(mail),
+        "notiz": notiz[:20000],
+    }
+    form = KontaktFormular(initial=initial, frei=True)
+    gewaehlt = [p.pk for p in treffer["personen"]]
+    return render(
+        request,
+        "kontakte/formular.html",
+        {
+            "form": form,
+            "unternehmen": unternehmen,
+            "gewaehlte_personen": gewaehlt,
+            "zusatz_personen": _zusatz_personen(unternehmen, gewaehlt),
+            "zurueck": reverse("kontakte:mail_import"),
+            "aktion": reverse("kontakte:neu"),
+            "mailimport": {
+                "dateiname": request.FILES["datei"].name,
+                "personen": treffer["personen"],
+                "unbekannt": treffer["unbekannt"],
+                "unternehmen": unternehmen,
+            },
+        },
+    )

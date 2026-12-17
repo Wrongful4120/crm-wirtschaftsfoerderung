@@ -6,3 +6,4 @@ gunicorn==27.0.1
 openpyxl==3.1.5
 psycopg[binary]==3.3.10
 whitenoise==6.12.0
+extract-msg==0.58.3

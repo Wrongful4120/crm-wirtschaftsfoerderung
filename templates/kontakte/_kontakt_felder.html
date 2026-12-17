@@ -8,6 +8,13 @@
   {% endfor %}
   </div>
 </div>
+{% for g in form.zusatz_gruppen %}
+<div class="row zf-gruppe border rounded mx-0 pt-2 mb-3 bg-white" data-art="{{ g.art }}">
+  {% for f in g.felder %}
+  <div class="col-md-4 mb-2">{% if f.widget_type == 'checkbox' %}<div class="form-check mt-4">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>{% else %}<label class="form-label fw-semibold small">{{ f.label }}{% if f.field.pflicht %} *{% endif %}</label>{{ f }}{% endif %}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  {% endfor %}
+</div>
+{% endfor %}
 <div class="row">
   <div class="col-md-8 mb-3"><label class="form-label fw-semibold small">Betreff *</label>{{ form.betreff }}{% for e in form.betreff.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
   <div class="col-md-4 mb-3"><label class="form-label fw-semibold small">Datum und Uhrzeit *</label>{{ form.zeitpunkt }}{% for e in form.zeitpunkt.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
@@ -17,6 +24,15 @@
 {% endif %}
 <div class="mb-3"><label class="form-label fw-semibold">Was wurde besprochen?</label>{{ form.notiz }}</div>
 <div class="mb-3"><label class="form-label fw-semibold small">Ergebnis / nächste Schritte</label>{{ form.ergebnis }}</div>
+<div class="border rounded p-2 mb-3" style="background:#f3f8ff">
+  <div class="fw-semibold small mb-2">📌 Aufgabe an eine Kollegin oder einen Kollegen geben (optional)</div>
+  <div class="row g-2">
+    <div class="col-md-4">{{ form.aufgabe_an }}</div>
+    <div class="col-md-5">{{ form.aufgabe_titel }}{% for e in form.aufgabe_titel.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-3">{{ form.aufgabe_faellig }}</div>
+  </div>
+  <div class="form-text">Die Person bekommt eine Mail (im Prototyp nur ins Testpostfach) und sieht die Aufgabe unter „Aufgaben“.</div>
+</div>
 <div class="mb-3"><label class="form-label fw-semibold small">Themen</label><div class="border rounded p-2 bg-white">{% for c in form.themen %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}
   <div class="mt-2">{{ form.neue_themen }}</div></div></div>
 <details class="mb-3" {% if ausfuehrlich %}open{% endif %}>
@@ -35,6 +51,7 @@
     const form = wahl.closest("form");
     form.querySelectorAll(".feld-dauer").forEach(e => e.classList.toggle("d-none", wahl.dataset.dauer !== "1"));
     form.querySelectorAll(".feld-ort").forEach(e => e.classList.toggle("d-none", wahl.dataset.ort !== "1"));
+    form.querySelectorAll(".zf-gruppe").forEach(e => e.classList.toggle("d-none", e.dataset.art !== wahl.value));
   }
   document.querySelectorAll(".art-wahl:checked").forEach(artFelder);
 </script>

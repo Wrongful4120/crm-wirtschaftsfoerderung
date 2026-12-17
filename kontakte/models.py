@@ -62,6 +62,41 @@ class Aktivitaetsart(models.Model):
         cache.delete(CACHE_ARTEN)
 
 
+class AktivitaetsFeld(models.Model):
+    """Eigenes Eingabefeld, das nur bei einer bestimmten Aktivitätsart erscheint."""
+
+    TEXT, LANGTEXT, ZAHL, DATUM, JANEIN, AUSWAHL = "text", "langtext", "zahl", "datum", "janein", "auswahl"
+    TYPEN = [
+        (TEXT, "Text (eine Zeile)"),
+        (LANGTEXT, "Text (mehrere Zeilen)"),
+        (ZAHL, "Zahl"),
+        (DATUM, "Datum"),
+        (JANEIN, "Ja/Nein"),
+        (AUSWAHL, "Auswahl aus Liste"),
+    ]
+
+    art = models.ForeignKey(Aktivitaetsart, on_delete=models.CASCADE, related_name="felder")
+    bezeichnung = models.CharField(max_length=80)
+    schluessel = models.SlugField(max_length=40, help_text="Technischer Name, z. B. teilnehmerzahl")
+    feldtyp = models.CharField(max_length=10, choices=TYPEN, default=TEXT)
+    auswahl = models.TextField(blank=True, help_text="Nur bei „Auswahl aus Liste“: ein Eintrag pro Zeile")
+    pflicht = models.BooleanField(default=False)
+    reihenfolge = models.PositiveIntegerField(default=100)
+
+    class Meta:
+        verbose_name = "Eigenes Feld"
+        verbose_name_plural = "Eigene Felder für diese Art"
+        ordering = ["reihenfolge", "bezeichnung"]
+        unique_together = [("art", "schluessel")]
+
+    def __str__(self):
+        return self.bezeichnung
+
+    @property
+    def auswahl_liste(self):
+        return [z.strip() for z in self.auswahl.splitlines() if z.strip()]
+
+
 CACHE_ARTEN = "kontakte:aktivitaetsarten"
 
 
@@ -136,6 +171,7 @@ class Kontakt(models.Model):
     serienmail = models.ForeignKey(
         "serienmails.Serienmail", null=True, blank=True, on_delete=models.SET_NULL, related_name="kontakte"
     )
+    zusatzfelder = models.JSONField(default=dict, blank=True, help_text="Werte der eigenen Felder der Aktivitätsart")
     erstellt_am = models.DateTimeField(auto_now_add=True)
 
     history = HistoricalRecords()
@@ -165,9 +201,60 @@ class Kontakt(models.Model):
     def ist_zugeordnet(self):
         return self.unternehmen_id is not None or self.personen.exists()
 
+    def zusatzwerte(self):
+        """[(Bezeichnung, Wert)] der eigenen Felder, in der eingestellten Reihenfolge."""
+        if not self.zusatzfelder:
+            return []
+        ergebnis = []
+        for f in AktivitaetsFeld.objects.filter(art__schluessel=self.art):
+            wert = self.zusatzfelder.get(f.schluessel)
+            if wert in (None, ""):
+                continue
+            if f.feldtyp == AktivitaetsFeld.JANEIN:
+                wert = "ja" if wert else "nein"
+            elif f.feldtyp == AktivitaetsFeld.DATUM:
+                wert = ".".join(reversed(str(wert).split("-")))
+            ergebnis.append((f.bezeichnung, wert))
+        return ergebnis
+
     def darf_inhalt_sehen(self, user, admin=False):
         if not self.vertraulich or admin:
             return True
         if self.erfasst_von_id == user.pk:
             return True
         return self.beteiligte.filter(pk=user.pk).exists()
+
+
+class Aufgabe(models.Model):
+    """Aufgabe an eine Kollegin oder einen Kollegen, meist aus einer Aktivität heraus."""
+
+    titel = models.CharField("Was ist zu tun?", max_length=200)
+    beschreibung = models.TextField(blank=True)
+    faellig_am = models.DateField("Bis wann?", null=True, blank=True)
+    zugewiesen_an = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="aufgaben", verbose_name="Für wen?"
+    )
+    erstellt_von = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="vergebene_aufgaben"
+    )
+    kontakt = models.ForeignKey(Kontakt, null=True, blank=True, on_delete=models.SET_NULL, related_name="aufgaben")
+    unternehmen = models.ForeignKey(
+        Unternehmen, null=True, blank=True, on_delete=models.CASCADE, related_name="aufgaben"
+    )
+    erledigt = models.BooleanField(default=False)
+    erledigt_am = models.DateTimeField(null=True, blank=True)
+    erstellt_am = models.DateTimeField(auto_now_add=True)
+    benachrichtigt = models.BooleanField(default=False, editable=False)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Aufgabe"
+        verbose_name_plural = "Aufgaben"
+        ordering = ["erledigt", "faellig_am", "-erstellt_am"]
+
+    def __str__(self):
+        return self.titel
+
+    def get_absolute_url(self):
+        return reverse("kontakte:aufgaben") + f"#aufgabe-{self.pk}"
