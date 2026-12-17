@@ -2,29 +2,24 @@
 {% load crm humanize %}
 {% block titel %}Unternehmen{% endblock %}
 {% block inhalt %}
-<div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-  <h1 class="h4 mb-0 me-2">Unternehmen <span class="badge text-bg-secondary">{{ anzahl|intcomma }}</span></h1>
+<div class="seitenkopf">
+  <h1>Unternehmen <span class="text-muted fw-normal">{{ anzahl|intcomma }}</span></h1>
   <form method="get" class="d-flex" role="search">
     {% for k, werte in p.lists %}{% if k != 'q' and k != 'seite' %}{% for w in werte %}<input type="hidden" name="{{ k }}" value="{{ w }}">{% endfor %}{% endif %}{% endfor %}
-    <input type="search" name="q" value="{{ p.q }}" class="form-control form-control-sm" style="min-width: 260px" placeholder="Suche: Firma, Ort oder Person">
+    <input type="search" name="q" value="{{ p.q }}" class="form-control" style="min-width: 240px" placeholder="In der Liste suchen">
   </form>
   <div class="ms-auto d-flex flex-wrap gap-2">
-    <button class="btn btn-sm {% if aktive %}btn-primary{% else %}btn-outline-primary{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#filterbereich">⚙ Filter{% if aktive %} ({{ aktive|length }}){% endif %}</button>
-    {% if gespeicherte_filter %}
+    <button class="btn {% if aktive %}btn-primary{% else %}btn-hell{% endif %}" type="button" data-bs-toggle="offcanvas" data-bs-target="#filterbereich"><i class="bi bi-funnel"></i> Filter{% if aktive %} · {{ aktive|length }}{% endif %}</button>
+    <button class="btn btn-hell" data-bs-toggle="modal" data-bs-target="#spaltenWaehlen" title="Spalten auswählen"><i class="bi bi-layout-three-columns"></i></button>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#serienmailAuswahl"><i class="bi bi-envelope"></i> Serienmail an {{ anzahl|intcomma }}</button>
+    {% if darf_anlegen %}<a class="btn btn-primary" href="{% url 'adressen:unternehmen_neu' %}"><i class="bi bi-plus-lg"></i> Unternehmen</a>{% endif %}
     <div class="dropdown">
-      <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Gespeicherte Filter</button>
-      <ul class="dropdown-menu">{% for g in gespeicherte_filter %}<li><a class="dropdown-item" href="{{ g.get_absolute_url }}">{{ g.name }}</a></li>{% endfor %}</ul>
-    </div>
-    {% endif %}
-    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#spaltenWaehlen">▦ Spalten</button>
-    <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#serienmailAuswahl">✉ Serienmail an diese {{ anzahl|intcomma }} Unternehmen</button>
-    {% if darf_anlegen %}<a class="btn btn-sm btn-primary" href="{% url 'adressen:unternehmen_neu' %}">+ Unternehmen</a>{% endif %}
-    <div class="dropdown">
-      <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Mehr</button>
+      <button class="btn btn-hell" data-bs-toggle="dropdown" title="Weitere Aktionen"><i class="bi bi-three-dots"></i></button>
       <ul class="dropdown-menu dropdown-menu-end">
-        <li><a class="dropdown-item" href="{% url 'adressen:unternehmen_export' %}?{{ parameter }}">Excel-Export</a></li>
-        <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#filterSpeichern">Filter speichern</button></li>
-        <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#inVerteiler">In festen Verteiler übernehmen</button></li>
+        {% for g in gespeicherte_filter %}{% if forloop.first %}<li><h6 class="dropdown-header">Gespeicherte Filter</h6></li>{% endif %}<li><a class="dropdown-item" href="{{ g.get_absolute_url }}"><i class="bi bi-bookmark"></i> {{ g.name }}</a></li>{% if forloop.last %}<li><hr class="dropdown-divider"></li>{% endif %}{% endfor %}
+        <li><a class="dropdown-item" href="{% url 'adressen:unternehmen_export' %}?{{ parameter }}"><i class="bi bi-file-earmark-spreadsheet"></i> Excel-Export</a></li>
+        <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#filterSpeichern"><i class="bi bi-bookmark-plus"></i> Filter speichern</button></li>
+        <li><button class="dropdown-item" data-bs-toggle="modal" data-bs-target="#inVerteiler"><i class="bi bi-people"></i> In festen Verteiler übernehmen</button></li>
       </ul>
     </div>
   </div>
@@ -40,16 +35,17 @@
 </div>
 {% endif %}
 
-<div class="collapse mb-3" id="filterbereich">
+<div class="offcanvas offcanvas-end seitenpanel filterpanel" tabindex="-1" id="filterbereich">
+<div class="offcanvas-header"><h2 class="offcanvas-title h5"><i class="bi bi-funnel"></i> Unternehmen filtern</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button></div>
+<div class="offcanvas-body">
 <form class="karte" method="get" action="{% url 'adressen:unternehmen_liste' %}">
   <input type="hidden" name="q" value="{{ p.q }}">
   <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    <strong>Filter</strong>
     <div class="form-check form-check-inline mb-0"><input class="form-check-input" type="radio" name="verknuepfung" value="und" id="vund" {% if not oder %}checked{% endif %}><label class="form-check-label" for="vund"><strong>UND</strong>: alle Bedingungen müssen zutreffen</label></div>
     <div class="form-check form-check-inline mb-0"><input class="form-check-input" type="radio" name="verknuepfung" value="oder" id="voder" {% if oder %}checked{% endif %}><label class="form-check-label" for="voder"><strong>ODER</strong>: mindestens eine Bedingung trifft zu</label></div>
   </div>
   <div class="row g-3">
-    <div class="col-lg-8">
+    <div class="col-md-8">
       <div class="fw-semibold text-success mb-2">✔ Unternehmen, die … (einschließen)</div>
       <div class="row g-3">
         {% if 'wz_haupt' in flt.lesbar %}
@@ -120,7 +116,7 @@
         {% endfor %}
       </div>
     </div>
-    <div class="col-lg-4">
+    <div class="col-md-4">
       <div class="border border-danger-subtle rounded p-2 h-100" style="background:#fff8f8">
         <div class="fw-semibold text-danger mb-2">✘ … aber nicht (ausschließen)</div>
         {% if 'wz_haupt' in flt.lesbar %}
@@ -143,6 +139,7 @@
     <a class="btn btn-outline-secondary" href="{% url 'adressen:unternehmen_liste' %}">Zurücksetzen</a>
   </div>
 </form>
+</div>
 </div>
 
 <section id="ergebnis">

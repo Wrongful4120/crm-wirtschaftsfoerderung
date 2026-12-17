@@ -2,18 +2,33 @@
 {% load crm %}
 {% block titel %}{{ u.name }}{% endblock %}
 {% block inhalt %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <a href="{% url 'adressen:unternehmen_liste' %}" class="btn btn-sm btn-outline-secondary">‹ Liste</a>
-  <h1 class="h3 mb-0">{{ u.name }}</h1>
-  {% if u.status != 'aktiv' %}<span class="badge text-bg-secondary">{{ u.get_status_display }}</span>{% endif %}
-  {% for t in u.tags.all %}<span class="badge text-bg-{{ t.farbe }}">{{ t.name }}</span>{% endfor %}
-  {% if ist_admin_user %}<a class="btn btn-sm btn-outline-danger ms-auto" href="{% url 'adressen:unternehmen_loeschen' u.pk %}">Löschen</a>{% endif %}
+<div class="seitenkopf">
+  <div>
+    <div class="small"><a href="{% url 'adressen:unternehmen_liste' %}" class="text-muted"><i class="bi bi-chevron-left"></i> Unternehmen</a></div>
+    <h1>{{ u.name }}</h1>
+    <div class="unterzeile">
+      {% with s=u.hauptstandort %}{% if s %}<i class="bi bi-geo-alt"></i> {{ s.einzeilig }}{% if s.ortsteil %} · {{ s.ortsteil }}{% endif %}{% endif %}{% endwith %}
+      {% if u.status != 'aktiv' %}<span class="badge text-bg-secondary ms-1">{{ u.get_status_display }}</span>{% endif %}
+      {% for t in u.tags.all %}<span class="badge text-bg-{{ t.farbe }} ms-1">{{ t.name }}</span>{% endfor %}
+    </div>
+  </div>
+  <div class="ms-auto d-flex gap-2">
+    {% if ku %}
+    <a class="btn btn-primary" href="{% url 'kontakte:neu' %}?unternehmen={{ u.pk }}" data-panel="{% url 'kontakte:neu' %}?unternehmen={{ u.pk }}" data-panel-titel="Aktivität für {{ u.name }}"><i class="bi bi-plus-lg"></i> Aktivität</a>
+    <a class="btn btn-hell" href="{% url 'kontakte:aufgaben' %}?unternehmen={{ u.pk }}"><i class="bi bi-check2-square"></i> Aufgabe</a>
+    {% endif %}
+    {% if ist_admin_user %}
+    <div class="dropdown">
+      <button class="btn btn-hell" data-bs-toggle="dropdown" title="Weitere Aktionen"><i class="bi bi-three-dots"></i></button>
+      <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item text-danger" href="{% url 'adressen:unternehmen_loeschen' u.pk %}"><i class="bi bi-trash"></i> Unternehmen löschen</a></li></ul>
+    </div>
+    {% endif %}
+  </div>
 </div>
-{% with s=u.hauptstandort %}{% if s %}<p class="text-muted mb-3">{{ s.einzeilig }}{% if s.ortsteil %} · {{ s.ortsteil }}{% endif %}</p>{% endif %}{% endwith %}
 
 {% if ku %}{% include "kontakte/_uebersicht.html" %}{% endif %}
 {% include "adressen/_reiter_kopf.html" %}
-<div class="karte border-top-0 rounded-top-0">
+<div class="karte reiter-inhalt">
 {% for r in reiter %}{% if r.rz.reiter.schluessel == aktiv %}
   {% if r.rz.reiter.typ == 'felder' %}
     {% if r.rz.bearbeitbar %}<div class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:unternehmen_reiter_bearbeiten' u.pk r.rz.reiter.schluessel %}">Bearbeiten</a></div>{% endif %}
@@ -50,3 +65,4 @@
 {% endif %}{% endfor %}
 </div>
 {% endblock %}
+{% block skripte %}{% if request.GET.erfassen %}<script>panelOeffnen("{% url 'kontakte:neu' %}?unternehmen={{ u.pk }}&art={{ request.GET.erfassen|urlencode }}", "Aktivität für {{ u.name|escapejs }}");</script>{% endif %}{% endblock %}

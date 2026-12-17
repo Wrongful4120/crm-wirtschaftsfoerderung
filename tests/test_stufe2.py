@@ -201,7 +201,7 @@ class KontaktUebersichtTests(Basis):
         antwort = self.client_fuer(self.bp).get(self.u.get_absolute_url())
         self.assertContains(antwort, "Letzte persönliche Aktivität")
         self.assertContains(antwort, "vor über einem Jahr")
-        self.assertContains(antwort, "Telefonat erfassen")
+        self.assertContains(antwort, "data-panel-titel=\"Aktivität für")
         self.assertContains(antwort, "Letzte Serienmail")
 
     def test_zeitstrahl_getrennt(self):
@@ -214,10 +214,15 @@ class KontaktUebersichtTests(Basis):
         self.assertNotContains(masse, "Hallenbedarf besprochen")
 
     def test_schnellerfassung_vorausgewaehlt(self):
-        antwort = self.client_fuer(self.bp).get(f"/kontakte/zeitstrahl/?unternehmen={self.u.pk}&erfassen=besuch")
+        # Seitenpanel: nur das Formular, ohne Seitenrahmen, Art und Unternehmen vorausgewählt
+        antwort = self.client_fuer(self.bp).get(f"/kontakte/neu/?unternehmen={self.u.pk}&art=besuch&panel=1")
         self.assertContains(antwort, "Was wurde besprochen?")
+        self.assertNotContains(antwort, "seitenleiste")
         self.assertEqual(antwort.context["form"].initial["art"], "besuch")
-        self.assertTrue(antwort.context["erfassen"])
+        self.assertEqual(antwort.context["unternehmen"], self.u)
+        # Firmenseite mit ?erfassen= öffnet das Panel automatisch
+        seite = self.client_fuer(self.bp).get(f"{self.u.get_absolute_url()}?erfassen=besuch")
+        self.assertContains(seite, "panelOeffnen(")
 
     def test_liste_zeigt_letzte_kontakte(self):
         antwort = self.client_fuer(self.bp).get("/unternehmen/?q=Übersicht")

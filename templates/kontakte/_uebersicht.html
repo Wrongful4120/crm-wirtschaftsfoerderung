@@ -1,33 +1,30 @@
 {% load crm %}
-{# Übersicht der Interaktionen, oben auf Unternehmens- und Personenseiten #}
-<div class="karte mb-3">
-  <div class="row g-3 align-items-center">
-    <div class="col-md-4">
-      <div class="small text-muted">Letzte persönliche Aktivität</div>
-      {% if ku.letzter_persoenlich %}
-        <a class="fw-semibold text-decoration-none" href="{{ ku.letzter_persoenlich.get_absolute_url }}">{{ ku.letzter_persoenlich.symbol }} {{ ku.letzter_persoenlich.zeitpunkt|date:"d.m.Y" }}, {{ ku.letzter_persoenlich.get_art_display }}</a>
-        <div class="small">{{ ku.letzter_persoenlich.betreff }} · {{ ku.letzter_persoenlich.erfasst_von|benutzername }}
-          {% if ku.tage_seit_persoenlich > 365 %}<span class="badge text-bg-danger ms-1">vor über einem Jahr</span>{% elif ku.tage_seit_persoenlich > 180 %}<span class="badge text-bg-warning ms-1">vor über 6 Monaten</span>{% endif %}</div>
-      {% else %}<div class="fw-semibold text-danger">noch nie</div>{% endif %}
-    </div>
-    <div class="col-md-3">
-      <div class="small text-muted">Letzte Serienmail</div>
-      {% if ku.letzte_serienmail %}
-        <div class="fw-semibold">📣 {{ ku.letzte_serienmail.zeitpunkt|date:"d.m.Y" }}</div>
-        <div class="small">{% if ku.letzte_serienmail.serienmail %}<a href="{{ ku.letzte_serienmail.serienmail.get_absolute_url }}">{{ ku.letzte_serienmail.serienmail }}</a>{% else %}{{ ku.letzte_serienmail.betreff }}{% endif %}</div>
-      {% else %}<div class="text-muted">keine</div>{% endif %}
-    </div>
-    <div class="col-md-2 small">
-      <div><strong>{{ ku.anzahl_persoenlich }}</strong> persönliche Aktivitäten</div>
-      <div><strong>{{ ku.anzahl_masse }}</strong> Serienmails</div>
-      {% for a in ku.offene_aufgaben %}<div><a class="badge text-bg-warning text-decoration-none" href="{% url 'kontakte:aufgaben' %}#aufgabe-{{ a.pk }}">📌 {{ a.titel|truncatechars:28 }} ({{ a.zugewiesen_an|benutzername }})</a></div>{% endfor %}
-      {% for w in ku.offene_wiedervorlagen %}<div><span class="badge text-bg-info">Wiedervorlage {{ w.wiedervorlage|date:"d.m." }}</span></div>{% endfor %}
-    </div>
-    <div class="col-md-3 text-md-end">
-      <a class="btn btn-primary btn-sm mb-1" href="?reiter=kontakte&erfassen=telefonat">☎ Telefonat erfassen</a>
-      <a class="btn btn-primary btn-sm mb-1" href="?reiter=kontakte&erfassen=besuch">🏭 Besuch erfassen</a>
-      <a class="btn btn-outline-primary btn-sm mb-1" href="?reiter=kontakte">Alle Aktivitäten ansehen</a>
-      {% if ku.unternehmen %}<a class="btn btn-outline-primary btn-sm mb-1" href="{% url 'kontakte:aufgaben' %}?unternehmen={{ ku.unternehmen.pk }}">📌 Aufgabe vergeben</a>{% endif %}
-    </div>
+{# Kennzahlen oben auf Unternehmens- und Personenseiten #}
+<div class="kacheln">
+  <div class="kachel">
+    <div class="titel">Letzte persönliche Aktivität</div>
+    {% if ku.letzter_persoenlich %}
+      <a class="wert d-block text-body" href="{{ ku.letzter_persoenlich.get_absolute_url }}">{{ ku.letzter_persoenlich.symbol }} {{ ku.letzter_persoenlich.zeitpunkt|date:"d.m.Y" }}</a>
+      <div class="klein">{{ ku.letzter_persoenlich.get_art_display }} · {{ ku.letzter_persoenlich.erfasst_von|benutzername }}</div>
+      {% if ku.tage_seit_persoenlich > 365 %}<span class="badge text-bg-danger mt-1">vor über einem Jahr</span>{% elif ku.tage_seit_persoenlich > 180 %}<span class="badge text-bg-warning mt-1">vor über 6 Monaten</span>{% endif %}
+    {% else %}<div class="wert text-danger">noch nie</div><div class="klein">Zeit für ein erstes Gespräch?</div>{% endif %}
+  </div>
+  <div class="kachel">
+    <div class="titel">Letzte Serienmail</div>
+    {% if ku.letzte_serienmail %}
+      <div class="wert">📣 {{ ku.letzte_serienmail.zeitpunkt|date:"d.m.Y" }}</div>
+      <div class="klein text-truncate">{% if ku.letzte_serienmail.serienmail %}<a href="{{ ku.letzte_serienmail.serienmail.get_absolute_url }}">{{ ku.letzte_serienmail.serienmail }}</a>{% else %}{{ ku.letzte_serienmail.betreff }}{% endif %}</div>
+    {% else %}<div class="wert text-muted">keine</div>{% endif %}
+  </div>
+  <div class="kachel">
+    <div class="titel">Bisher</div>
+    <div class="wert">{{ ku.anzahl_persoenlich }} <span class="klein">persönliche Aktivitäten</span></div>
+    <div class="klein">{{ ku.anzahl_masse }} Serienmails</div>
+  </div>
+  <div class="kachel">
+    <div class="titel">Offen</div>
+    {% for a in ku.offene_aufgaben %}<div class="klein text-truncate"><a href="{% url 'kontakte:aufgaben' %}#aufgabe-{{ a.pk }}">📌 {{ a.titel }}</a> · {{ a.zugewiesen_an|benutzername }}</div>{% endfor %}
+    {% for w in ku.offene_wiedervorlagen %}<div class="klein">🔔 Wiedervorlage {{ w.wiedervorlage|date:"d.m.Y" }}</div>{% endfor %}
+    {% if not ku.offene_aufgaben and not ku.offene_wiedervorlagen %}<div class="wert text-muted">nichts</div>{% endif %}
   </div>
 </div>

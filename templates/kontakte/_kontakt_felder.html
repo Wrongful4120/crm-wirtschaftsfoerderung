@@ -27,9 +27,9 @@
 <div class="border rounded p-2 mb-3" style="background:#f3f8ff">
   <div class="fw-semibold small mb-2">📌 Aufgabe an eine Kollegin oder einen Kollegen geben (optional)</div>
   <div class="row g-2">
-    <div class="col-md-4">{{ form.aufgabe_an }}</div>
-    <div class="col-md-5">{{ form.aufgabe_titel }}{% for e in form.aufgabe_titel.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
-    <div class="col-md-3">{{ form.aufgabe_faellig }}</div>
+    <div class="col-7">{{ form.aufgabe_an }}</div>
+    <div class="col-5">{{ form.aufgabe_faellig }}</div>
+    <div class="col-12">{{ form.aufgabe_titel }}{% for e in form.aufgabe_titel.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
   </div>
   <div class="form-text">Die Person bekommt eine Mail (im Prototyp nur ins Testpostfach) und sieht die Aufgabe unter „Aufgaben“.</div>
 </div>

@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% block titel %}Anmelden{% endblock %}
 {% block inhalt %}
-<div class="row justify-content-center mt-5">
-  <div class="col-md-4">
-    <div class="karte">
-      <h1 class="h4 mb-3">CRM Wirtschaftsförderung</h1>
+<div class="anmelde-box">
+  <div>
+    <div class="karte p-4">
+      <div class="text-center mb-4"><span class="marke-logo gross"><i class="bi bi-buildings"></i></span>
+      <h1 class="h4 mt-3 mb-0">CRM Wirtschaftsförderung</h1><div class="text-muted small">Prototyp mit Demo-Daten</div></div>
       {% if form.errors %}<div class="alert alert-danger">Benutzername oder Passwort stimmen nicht.</div>{% endif %}
       <form method="post">{% csrf_token %}
         <div class="mb-3"><label class="form-label" for="id_username">Benutzername</label><input class="form-control" name="username" id="id_username" autofocus required></div>
         <div class="mb-3"><label class="form-label" for="id_password">Passwort</label><input class="form-control" type="password" name="password" id="id_password" required></div>
         <input type="hidden" name="next" value="{{ next }}">
-        <button class="btn btn-primary w-100">Anmelden</button>
+        <button class="btn btn-primary w-100 btn-lg">Anmelden</button>
       </form>
       <p class="small text-muted mt-3 mb-0">Die Demo-Zugänge stehen in der Anleitung (README).</p>
       <p class="small text-muted mt-1 mb-0">Version {{ crm_version }}</p>

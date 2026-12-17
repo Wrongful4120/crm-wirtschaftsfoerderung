@@ -91,6 +91,6 @@ class SerienmailAusListeTests(Basis):
 class KontaktErfassenTests(Basis):
     def test_liste_hat_erfassen_knopf_und_kein_personen_menue(self):
         antwort = self.client_fuer(self.bp).get("/unternehmen/")
-        self.assertContains(antwort, "✎ Aktivität")
-        self.assertContains(antwort, "✎ Aktivität erfassen")
-        self.assertNotContains(antwort, ">Personen</a>")
+        self.assertContains(antwort, 'data-panel="/kontakte/neu/?unternehmen=')
+        self.assertContains(antwort, 'data-panel="/kontakte/neu/"')
+        self.assertNotContains(antwort, "<span>Personen</span>")

@@ -1,15 +1,21 @@
 {% extends "base.html" %}
 {% block titel %}{{ person }}{% endblock %}
 {% block inhalt %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <a href="{% url 'adressen:person_liste' %}" class="btn btn-sm btn-outline-secondary">‹ Personen</a>
-  <h1 class="h3 mb-0">{{ person.voller_name }}</h1>
-  {% if person.serienmail_abgemeldet %}<span class="badge text-bg-warning">von Serienmails abgemeldet</span>{% endif %}
-  {% for t in person.tags.all %}<span class="badge text-bg-{{ t.farbe }}">{{ t.name }}</span>{% endfor %}
+<div class="seitenkopf">
+  <div>
+    {% with z=zuordnungen.0 %}<div class="small">{% if z %}<a href="{{ z.unternehmen.get_absolute_url }}" class="text-muted"><i class="bi bi-chevron-left"></i> {{ z.unternehmen.name }}</a>{% else %}<a href="{% url 'adressen:unternehmen_liste' %}" class="text-muted"><i class="bi bi-chevron-left"></i> Unternehmen</a>{% endif %}</div>{% endwith %}
+    <h1>{{ person.voller_name }}</h1>
+    <div class="unterzeile">
+      {% if person.email %}<i class="bi bi-envelope"></i> {{ person.email }}{% endif %}
+      {% if person.serienmail_abgemeldet %}<span class="badge text-bg-warning ms-1">von Serienmails abgemeldet</span>{% endif %}
+      {% for t in person.tags.all %}<span class="badge text-bg-{{ t.farbe }} ms-1">{{ t.name }}</span>{% endfor %}
+    </div>
+  </div>
+  {% if ku %}<div class="ms-auto"><a class="btn btn-primary" href="{% url 'kontakte:neu' %}?person={{ person.pk }}" data-panel="{% url 'kontakte:neu' %}?person={{ person.pk }}" data-panel-titel="Aktivität mit {{ person.voller_name }}"><i class="bi bi-plus-lg"></i> Aktivität</a></div>{% endif %}
 </div>
 {% if ku %}{% include "kontakte/_uebersicht.html" %}{% endif %}
 {% include "adressen/_reiter_kopf.html" %}
-<div class="karte border-top-0 rounded-top-0">
+<div class="karte reiter-inhalt">
 {% for r in reiter %}{% if r.rz.reiter.schluessel == aktiv %}
   {% if r.rz.reiter.typ == 'felder' %}
     {% if r.rz.bearbeitbar %}<div class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'adressen:person_reiter_bearbeiten' person.pk r.rz.reiter.schluessel %}">Bearbeiten</a></div>{% endif %}

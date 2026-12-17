@@ -1,12 +1,12 @@
 {% load crm humanize %}
 <div class="karte p-0">
-<table class="table table-hover table-sm mb-0 tabelle-unternehmen">
+<table class="table table-hover mb-0 tabelle-unternehmen">
   <thead class="table-light"><tr>
     <th class="ps-3"><a href="?{{ parameter_ohne_sort }}&sort={% if sort == 'name' %}-name{% else %}name{% endif %}">Name</a></th>
     {% for s in spalten %}
       <th>{% if s.schluessel == 'beschaeftigte' %}<a href="?{{ parameter_ohne_sort }}&sort={% if sort == '-ma' %}ma{% else %}-ma{% endif %}">{{ s.bezeichnung }}</a>{% elif s.schluessel == '_kontakt' %}<a href="?{{ parameter_ohne_sort }}&sort={% if sort == '-kontakt' %}kontakt{% else %}-kontakt{% endif %}" title="Telefonat, Besuch, Mail …">{{ s.bezeichnung }}</a>{% else %}{{ s.bezeichnung }}{% endif %}</th>
     {% endfor %}
-    <th class="text-end pe-3">Kontakt</th>
+    <th></th>
   </tr></thead>
   <tbody>
   {% for z in zeilen %}
@@ -23,7 +23,7 @@
           <td>{% with w=c.wert %}{% if w|ist_liste %}{% for t in w %}<span class="badge text-bg-{{ t|farbe }} me-1">{{ t.name|default:t }}</span>{% endfor %}{% elif w %}{{ w }}{% else %}<span class="leer">–</span>{% endif %}{% endwith %}</td>
         {% endif %}
       {% endfor %}
-      <td class="text-end pe-3 text-nowrap"><a class="btn btn-sm btn-outline-primary py-0" href="{{ z.u.get_absolute_url }}?reiter=kontakte&erfassen=telefonat" title="Telefonat, Besuch oder Notiz für dieses Unternehmen erfassen">✎ Aktivität</a></td>
+      <td class="text-end pe-3 text-nowrap"><a class="btn btn-sm btn-outline-primary zeilen-aktion" href="{{ z.u.get_absolute_url }}?erfassen=telefonat" data-panel="{% url 'kontakte:neu' %}?unternehmen={{ z.u.pk }}" data-panel-titel="Aktivität für {{ z.u.name }}" title="Telefonat, Besuch oder Notiz für dieses Unternehmen erfassen"><i class="bi bi-plus-lg"></i> Aktivität</a></td>
     </tr>
   {% empty %}
     <tr><td colspan="{{ spalten|length|add:2 }}" class="text-center text-muted p-4">Keine Unternehmen gefunden.</td></tr>

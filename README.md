@@ -82,7 +82,8 @@ echten Einsatz geändert werden.
 
 ## Kurzanleitung: die häufigsten Aufgaben
 
-1. **Telefonat, Besuch oder Notiz festhalten:** oben im blauen Menü „✎ Aktivität erfassen“.
+1. **Telefonat, Besuch oder Notiz festhalten:** oben rechts „+ Aktivität“ (oder auf der Firmenseite);
+   das Formular gleitet von rechts herein.
    Links sofort losschreiben (Art, Betreff, „Was wurde besprochen?“). Rechts unter „Zuordnung“
    ein paar Buchstaben tippen und Firma oder Person aus den Vorschlägen anklicken, jetzt oder später.
    Ohne Zuordnung Gespeichertes steht unter „Aktivitäten“ → „nur ohne Zuordnung“.
@@ -107,6 +108,8 @@ den Standard für alle festlegen.
 
 Die laufende Version steht unten auf jeder Seite und auf der Anmeldeseite.
 
+- **2.5** (17.12.2026): Neue Oberfläche: Seitenleiste links, ruhiges helles Design, Aktivität erfassen
+  und Filter als Seitenpanel von rechts, Kennzahl-Kacheln auf der Firmenseite.
 - **2.4** (17.12.2026): Aufgaben an Kolleg:innen mit Mail-Benachrichtigung, Mail-Import per Drag & Drop
   (.msg und .eml) mit Abgleich über die Mailadresse, eigene Felder je Aktivitätsart.
 - **2.3** (17.12.2026): „Aktivität“ statt „Kontakt“, erst schreiben und später zuordnen,

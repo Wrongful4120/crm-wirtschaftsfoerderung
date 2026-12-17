@@ -95,5 +95,5 @@ class AktivitaetTests(Basis):
 
     def test_umbenennung(self):
         antwort = self.client_fuer(self.bp).get("/unternehmen/")
-        self.assertContains(antwort, ">Aktivitäten</a>")
+        self.assertContains(antwort, "<span>Aktivitäten</span>")
         self.assertNotContains(antwort, "Kontakt erfassen")

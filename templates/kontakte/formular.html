@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block titel %}Aktivität{% endblock %}
 {% block inhalt %}
-<div class="d-flex align-items-center mb-3">
-  <h1 class="h4 mb-0">{% if bearbeiten %}Aktivität bearbeiten{% elif mailimport %}Mail als Aktivität speichern{% else %}Aktivität erfassen{% endif %}</h1>
-  {% if not bearbeiten and not mailimport %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kontakte:mail_import' %}">📥 Mail-Datei hineinziehen</a>{% endif %}
+<div class="seitenkopf">
+  <h1>{% if bearbeiten %}Aktivität bearbeiten{% elif mailimport %}Mail als Aktivität speichern{% else %}Aktivität erfassen{% endif %}</h1>
+  {% if not bearbeiten and not mailimport %}<a class="btn btn-hell ms-auto" href="{% url 'kontakte:mail_import' %}">📥 Mail-Datei hineinziehen</a>{% endif %}
 </div>
 {% if mailimport %}
 <div class="alert alert-info">
@@ -15,64 +15,5 @@
   </div>{% endif %}
 </div>
 {% endif %}
-<form method="post" novalidate {% if aktion %}action="{{ aktion }}"{% endif %}>{% csrf_token %}
-<div class="row g-3">
-  <div class="col-lg-8">
-    <div class="karte">
-      <p class="small text-muted mb-3">Einfach losschreiben, auch während des Gesprächs. Die Zuordnung rechts kannst du jetzt oder später machen.</p>
-      {% include "kontakte/_kontakt_felder.html" with ausfuehrlich=True prefix="voll" %}
-      <div class="d-flex gap-2">
-        <button class="btn btn-primary">Speichern</button>
-        <a class="btn btn-outline-secondary" href="{{ zurueck }}">Abbrechen</a>
-        {% if bearbeiten %}<button class="btn btn-outline-danger ms-auto" name="loeschen" value="1" onclick="return confirm('Aktivität wirklich löschen?')">Löschen</button>{% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="col-lg-4">
-    <div class="karte position-sticky" style="top: 1rem">
-      <strong class="d-block mb-1">Zuordnung</strong>
-      <p class="small text-muted">Mit welchem Unternehmen oder welcher Person? Tippe ein paar Buchstaben, dann erscheinen Vorschläge.</p>
-      <input type="hidden" name="unternehmen" id="zuordnung-unternehmen" value="{{ unternehmen.pk|default:'' }}">
-      <div id="zuordnung-anzeige" class="mb-2 {% if not unternehmen %}d-none{% endif %}">
-        <div class="d-flex align-items-center border rounded p-2 bg-light">
-          <span class="fw-semibold" id="zuordnung-name">{{ unternehmen.name }}</span>
-          <button type="button" class="btn btn-sm btn-link text-danger ms-auto" onclick="zuordnungEntfernen()">entfernen</button>
-        </div>
-      </div>
-      <input type="search" class="form-control" placeholder="z. B. Bauer" autocomplete="off"
-             name="q" hx-get="{% url 'adressen:vorschlaege' %}?ziel=zuordnung" hx-trigger="input changed delay:250ms, search"
-             hx-target="#zuordnung-vorschlaege" hx-include="this" id="zuordnung-suche">
-      <div id="zuordnung-vorschlaege" class="mt-1"></div>
-      <div id="personen-auswahl" class="mt-3">
-        {% include "kontakte/_personen_auswahl.html" with personen=unternehmen.personen.all gewaehlt=gewaehlte_personen %}
-      </div>
-      <p class="small text-muted mt-3 mb-0">Ohne Zuordnung gespeicherte Aktivitäten findest du unter „Aktivitäten“ → „nur ohne Zuordnung“.</p>
-    </div>
-  </div>
-</div>
-</form>
-<script>
-  // Zuordnung aus einem Vorschlag übernehmen
-  function zuordnen(unternehmenId, unternehmenName, personId) {
-    const feld = document.getElementById("zuordnung-unternehmen");
-    const gewaehlt = Array.from(document.querySelectorAll("#personen-auswahl input[name=personen]:checked")).map(e => e.value);
-    if (personId && !gewaehlt.includes(String(personId))) gewaehlt.push(String(personId));
-    if (unternehmenId) {
-      feld.value = unternehmenId;
-      document.getElementById("zuordnung-name").textContent = unternehmenName;
-      document.getElementById("zuordnung-anzeige").classList.remove("d-none");
-    }
-    const params = new URLSearchParams();
-    params.set("unternehmen", feld.value);
-    gewaehlt.forEach(p => params.append("personen", p));
-    htmx.ajax("GET", "{% url 'kontakte:personen_auswahl' %}?" + params.toString(), "#personen-auswahl");
-    document.getElementById("zuordnung-vorschlaege").innerHTML = "";
-    document.getElementById("zuordnung-suche").value = "";
-  }
-  function zuordnungEntfernen() {
-    document.getElementById("zuordnung-unternehmen").value = "";
-    document.getElementById("zuordnung-anzeige").classList.add("d-none");
-    zuordnen(null, null, null);
-  }
-</script>
+{% include "kontakte/_formular_inhalt.html" %}
 {% endblock %}

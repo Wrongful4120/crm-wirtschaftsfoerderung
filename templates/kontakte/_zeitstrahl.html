@@ -1,21 +1,12 @@
 {% load crm %}
-{# Schnellerfassung #}
-<div class="border rounded p-3 mb-3 bg-light">
-  <div class="d-flex align-items-center">
-    <strong>Neue Aktivität erfassen</strong><span class="small text-muted ms-2">Art wählen, Betreff und Inhalt eintragen, speichern.</span>
-    <button class="btn btn-sm btn-primary ms-auto {% if erfassen or bereich != 'masse' %}d-none{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#schnellerfassung" onclick="this.classList.add('d-none')">+ Telefonat, Besuch, Notiz …</button>
-  </div>
-  <form method="post" action="{% url 'kontakte:neu' %}?{{ ziel }}" class="collapse {% if erfassen or bereich != 'masse' %}show{% endif %} mt-3" id="schnellerfassung" novalidate>{% csrf_token %}
-    {% include "kontakte/_kontakt_felder.html" with prefix="schnell" %}
-    <button class="btn btn-primary">Aktivität speichern</button>
-  </form>
-</div>
-
-{# Umschalter persönlich / Massenkontakte #}
-<ul class="nav nav-pills mb-3">
+{# Umschalter persönlich / Serienmails; Erfassen öffnet das Seitenpanel #}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+<ul class="nav nav-pills">
   <li class="nav-item"><a class="nav-link {% if bereich == 'persoenlich' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}" hx-target="#kontakte-zeitstrahl">Persönliche Aktivitäten <span class="badge text-bg-light">{{ anzahl_persoenlich }}</span></a></li>
   <li class="nav-item"><a class="nav-link {% if bereich == 'masse' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}&bereich=masse" hx-target="#kontakte-zeitstrahl">Serienmails <span class="badge text-bg-light">{{ anzahl_masse }}</span></a></li>
 </ul>
+  <a class="btn btn-primary btn-sm ms-auto" href="{% url 'kontakte:neu' %}?{{ ziel }}" data-panel="{% url 'kontakte:neu' %}?{{ ziel }}" data-panel-titel="Neue Aktivität"><i class="bi bi-plus-lg"></i> Aktivität erfassen</a>
+</div>
 
 {% if bereich == 'masse' %}
 <p class="small text-muted">Aktivitäten, die gleichzeitig an viele gingen. Später kommen hier auch Veranstaltungen dazu.</p>
@@ -47,6 +38,6 @@
   </div>
 </div>
 {% empty %}
-<p class="text-muted">Noch keine Aktivitäten dokumentiert. Oben kannst du die erste erfassen.</p>
+<p class="text-muted">Noch keine Aktivitäten dokumentiert. Mit „+ Aktivität erfassen“ legst du die erste an.</p>
 {% endfor %}
 {% endif %}

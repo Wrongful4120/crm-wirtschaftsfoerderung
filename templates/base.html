@@ -5,49 +5,97 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titel %}CRM{% endblock %} · Wirtschaftsförderung</title>
   <link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons.min.css' %}">
   <link rel="stylesheet" href="{% static 'crm.css' %}">
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% if user.is_authenticated %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-3">
-  <div class="container-fluid">
-    <a class="navbar-brand fw-semibold" href="{% url 'adressen:unternehmen_liste' %}">CRM Wirtschaftsförderung</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
-    <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link {% if bereich == 'unternehmen' %}active{% endif %}" href="{% url 'adressen:unternehmen_liste' %}">Unternehmen</a></li>
-        <li class="nav-item"><a class="nav-link {% if bereich == 'kontakte' %}active{% endif %}" href="{% url 'kontakte:liste' %}">Aktivitäten</a></li>
-        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'aufgaben' %}active{% endif %}" href="{% url 'kontakte:aufgaben' %}">Aufgaben{% if offene_aufgaben %} <span class="badge text-bg-warning">{{ offene_aufgaben }}</span>{% endif %}</a></li>
-        <li class="nav-item"><a class="nav-link {% if bereich == 'verteiler' %}active{% endif %}" href="{% url 'adressen:verteiler_liste' %}">Verteiler</a></li>
-        <li class="nav-item"><a class="nav-link {% if bereich == 'serienmails' %}active{% endif %}" href="{% url 'serienmails:liste' %}">Serienmails</a></li>
-        {% if ist_admin %}
-        <li class="nav-item"><a class="nav-link {% if bereich == 'einstellungen' %}active{% endif %}" href="{% url 'konfiguration:uebersicht' %}">Einstellungen</a></li>
-        {% endif %}
-      </ul>
-      <div class="position-relative me-2" style="width: 220px">
-        <input type="search" name="q" class="form-control form-control-sm" placeholder="🔍 Firma oder Person suchen" autocomplete="off"
-               hx-get="{% url 'adressen:vorschlaege' %}?ziel=navigation" hx-trigger="input changed delay:250ms, search" hx-target="#nav-vorschlaege">
-        <div id="nav-vorschlaege" class="position-absolute" style="z-index: 1050; top: 100%; min-width: 420px"></div>
+<div class="app">
+  {# ---------------------------------------------------------------- Seitenleiste #}
+  <aside class="seitenleiste" id="seitenleiste">
+    <a class="marke" href="{% url 'adressen:unternehmen_liste' %}">
+      <span class="marke-logo"><i class="bi bi-buildings"></i></span>
+      <span class="marke-text">CRM<small>Wirtschaftsförderung</small></span>
+    </a>
+    <nav class="hauptnav">
+      <a class="{% if bereich == 'unternehmen' %}aktiv{% endif %}" href="{% url 'adressen:unternehmen_liste' %}"><i class="bi bi-building"></i><span>Unternehmen</span></a>
+      <a class="{% if bereich == 'kontakte' and request.resolver_match.url_name != 'aufgaben' %}aktiv{% endif %}" href="{% url 'kontakte:liste' %}"><i class="bi bi-chat-square-text"></i><span>Aktivitäten</span></a>
+      <a class="{% if request.resolver_match.url_name == 'aufgaben' %}aktiv{% endif %}" href="{% url 'kontakte:aufgaben' %}"><i class="bi bi-check2-square"></i><span>Aufgaben</span>{% if offene_aufgaben %}<em class="zaehler">{{ offene_aufgaben }}</em>{% endif %}</a>
+      <div class="nav-gruppe">Ansprache</div>
+      <a class="{% if bereich == 'verteiler' %}aktiv{% endif %}" href="{% url 'adressen:verteiler_liste' %}"><i class="bi bi-people"></i><span>Verteiler</span></a>
+      <a class="{% if bereich == 'serienmails' %}aktiv{% endif %}" href="{% url 'serienmails:liste' %}"><i class="bi bi-envelope-paper"></i><span>Serienmails</span></a>
+    </nav>
+    <div class="seitenleiste-fuss">
+      {% if ist_admin %}<a class="{% if bereich == 'einstellungen' %}aktiv{% endif %}" href="{% url 'konfiguration:uebersicht' %}"><i class="bi bi-gear"></i><span>Einstellungen</span></a>{% endif %}
+      <div class="benutzer">
+        <span class="avatar">{{ user.first_name|first|default:user.username|first|upper }}{{ user.last_name|first|upper }}</span>
+        <span class="benutzer-name">{{ user.get_full_name|default:user.username }}<small>{% for r in user.rollen.all %}{{ r.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</small></span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-link p-0 text-secondary" title="Abmelden"><i class="bi bi-box-arrow-right"></i></button></form>
       </div>
-      <a class="btn btn-sm btn-light me-3 text-nowrap" href="{% url 'kontakte:neu' %}">✎ Aktivität erfassen</a>
-      <span class="navbar-text me-3 small">
-        {{ user.get_full_name|default:user.username }}
-        {% for r in user.rollen.all %}<span class="badge text-bg-light ms-1">{{ r.name }}</span>{% endfor %}
-      </span>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Abmelden</button></form>
+      <div class="version">Version {{ crm_version }}</div>
     </div>
-  </div>
-</nav>
+  </aside>
+
+  {# ---------------------------------------------------------------- Hauptbereich #}
+  <div class="hauptbereich">
+    <header class="kopfleiste">
+      <button class="btn btn-link d-lg-none p-0 me-2 text-body" type="button" onclick="document.body.classList.toggle('nav-offen')"><i class="bi bi-list fs-4"></i></button>
+      <div class="suche">
+        <i class="bi bi-search"></i>
+        <input type="search" name="q" placeholder="Firma oder Person suchen …" autocomplete="off"
+               hx-get="{% url 'adressen:vorschlaege' %}?ziel=navigation" hx-trigger="input changed delay:200ms, search" hx-target="#nav-vorschlaege">
+        <div id="nav-vorschlaege" class="suche-vorschlaege"></div>
+      </div>
+      <span class="prototyp-hinweis d-none d-xl-inline" title="Alle Mails landen im lokalen Testpostfach">Prototyp · Demo-Daten</span>
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-hell" href="{% url 'kontakte:mail_import' %}" title="Mail-Datei als Aktivität übernehmen"><i class="bi bi-envelope-arrow-down"></i><span class="d-none d-md-inline"> Mail übernehmen</span></a>
+        <a class="btn btn-primary" href="{% url 'kontakte:neu' %}" data-panel="{% url 'kontakte:neu' %}"><i class="bi bi-plus-lg"></i> Aktivität</a>
+      </div>
+    </header>
+    <main class="inhalt">
+{% else %}
+<main class="anmelde-hintergrund">
 {% endif %}
-<main class="container-fluid pb-5">
-  <div class="alert alert-warning py-1 small mb-3">Prototyp mit fiktiven Demo-Daten. Mails gehen nur an das lokale Testpostfach.</div>
-  {% for m in messages %}
-  <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-  {% endfor %}
-  {% block inhalt %}{% endblock %}
-</main>
-<footer class="container-fluid text-muted small pb-3">Version {{ crm_version }}</footer>
+      {% for m in messages %}
+      <div class="hinweis alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      {% endfor %}
+      {% block inhalt %}{% endblock %}
+    </main>
+{% if user.is_authenticated %}
+  </div>
+</div>
+
+{# Seitenpanel: gleitet von rechts herein (z. B. Aktivität erfassen) #}
+<div class="offcanvas offcanvas-end seitenpanel" tabindex="-1" id="seitenpanel">
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title h5" id="seitenpanel-titel"></h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" title="Schließen"></button>
+  </div>
+  <div class="offcanvas-body" id="seitenpanel-inhalt"></div>
+</div>
+{% endif %}
 <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'vendor/htmx.min.js' %}"></script>
+<script>
+  // Links mit data-panel öffnen ihren Inhalt im Seitenpanel statt als neue Seite.
+  function panelOeffnen(url, titel) {
+    const el = document.getElementById("seitenpanel");
+    if (!el) { window.location = url; return; }
+    document.getElementById("seitenpanel-titel").textContent = titel || "";
+    document.getElementById("seitenpanel-inhalt").innerHTML = '<div class="text-muted p-3">lädt …</div>';
+    bootstrap.Offcanvas.getOrCreateInstance(el).show();
+    htmx.ajax("GET", url + (url.includes("?") ? "&" : "?") + "panel=1", "#seitenpanel-inhalt");
+  }
+  document.addEventListener("click", function (ev) {
+    const link = ev.target.closest("[data-panel]");
+    if (!link || ev.ctrlKey || ev.metaKey) return;
+    ev.preventDefault();
+    panelOeffnen(link.dataset.panel, link.dataset.panelTitel || link.textContent.trim());
+  });
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest(".suche")) { const v = document.getElementById("nav-vorschlaege"); if (v) v.innerHTML = ""; }
+  });
+</script>
+{% block skripte %}{% endblock %}
 </body>
 </html>

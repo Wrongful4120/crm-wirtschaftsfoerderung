@@ -15,7 +15,7 @@ from konfiguration.rechte import Rechte, ist_admin
 from . import mailimport
 from .aufgaben import benachrichtigen
 from .forms import AufgabeFormular, KontaktFilterFormular, KontaktFormular
-from .models import Aufgabe, Kontakt, arten_dict
+from .models import Aufgabe, Kontakt
 
 
 def _sichtbar(kontakte, user):
@@ -34,7 +34,7 @@ def zeitstrahl(request):
     """Aktivitäten eines Unternehmens oder einer Person (wird per htmx in den Reiter geladen).
 
     Getrennt in persönliche 1:1-Kontakte und Serienmails.
-    Oben steht ein Formular zur schnellen Erfassung.
+    Erfasst wird über das Seitenpanel (kontakte:neu?panel=1).
     """
     unternehmen = person = None
     qs = Kontakt.objects.select_related("erfasst_von", "unternehmen", "serienmail").prefetch_related(
@@ -60,19 +60,6 @@ def zeitstrahl(request):
     masse = qs.filter(art=Kontakt.SERIENMAIL)
     kontakte = _sichtbar(list((masse if bereich == "masse" else persoenlich)[:200]), request.user)
 
-    erfassen = request.GET.get("erfassen", "")
-    arten = {k: a for k, a in arten_dict().items() if not a.ist_system and a.aktiv}
-    form_unternehmen = unternehmen
-    if form_unternehmen is None and person is not None:
-        zuordnung = person.zuordnungen.select_related("unternehmen").first()
-        form_unternehmen = zuordnung.unternehmen if zuordnung else None
-    initial = {
-        "zeitpunkt": timezone.localtime().replace(second=0, microsecond=0),
-        "art": erfassen if erfassen in arten else Kontakt.TELEFONAT,
-    }
-    if person:
-        initial["personen"] = [person]
-    form = KontaktFormular(initial=initial, unternehmen=form_unternehmen)
     return render(
         request,
         "kontakte/_zeitstrahl.html",
@@ -84,8 +71,6 @@ def zeitstrahl(request):
             "bereich": bereich,
             "anzahl_persoenlich": persoenlich.count(),
             "anzahl_masse": masse.count(),
-            "form": form,
-            "erfassen": erfassen in arten,
         },
     )
 
@@ -181,15 +166,19 @@ def neu(request):
                 )
             return redirect(_ziel_nach_speichern(kontakt))
     gewaehlt = [int(x) for x in request.POST.getlist("personen") if x.isdigit()] or ([person.pk] if person else [])
+    panel = request.GET.get("panel") == "1" and request.method == "GET"
     return render(
         request,
-        "kontakte/formular.html",
+        "kontakte/_formular_inhalt.html" if panel else "kontakte/formular.html",
         {
             "form": form,
             "unternehmen": unternehmen,
             "gewaehlte_personen": gewaehlt,
             "zusatz_personen": _zusatz_personen(unternehmen, gewaehlt),
             "zurueck": request.META.get("HTTP_REFERER") or reverse("kontakte:liste"),
+            "panel": panel,
+            # Nach dem Speichern aus dem Panel zurück auf die Seite, von der aus es geöffnet wurde
+            "aktion": reverse("kontakte:neu") + (f"?unternehmen={unternehmen.pk}" if unternehmen else ""),
         },
     )
 
