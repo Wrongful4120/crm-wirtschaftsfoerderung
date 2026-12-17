@@ -72,7 +72,7 @@ LISTEN_SPALTEN = ["_ort", "wz_haupt", "beschaeftigte", "groessenklasse", "tags",
 # Spalten, die nicht direkt aus einem Feld kommen
 SONDER_SPALTEN = {
     "_ort": "Ort",
-    "_kontakt": "Letzter pers. Kontakt",
+    "_kontakt": "Letzte Aktivität",
     "_serienmail": "Letzte Serienmail",
 }
 
@@ -190,6 +190,31 @@ def unternehmen_liste(request):
     return render(request, "adressen/unternehmen_liste.html", kontext)
 
 
+def vorschlaege(request):
+    """Suchvorschläge beim Tippen: passende Unternehmen und Personen aus dem Bestand."""
+    q = request.GET.get("q", "").strip()
+    unternehmen, personen = [], []
+    if len(q) >= 2:
+        unternehmen = list(
+            Unternehmen.objects.filter(name__icontains=q).prefetch_related("standorte").order_by("name")[:8]
+        )
+        treffer = (
+            Person.objects.filter(
+                Q(nachname__icontains=q) | Q(vorname__icontains=q) | (Q(email__icontains=q) if "@" in q else Q(pk=None))
+            )
+            .prefetch_related("zuordnungen__unternehmen")
+            .order_by("nachname", "vorname")[:8]
+        )
+        for p in treffer:
+            z = next(iter(p.zuordnungen.all()), None)
+            personen.append({"person": p, "firma": z.unternehmen if z else None})
+    return render(
+        request,
+        "adressen/_vorschlaege.html",
+        {"q": q, "unternehmen": unternehmen, "personen": personen, "ziel": request.GET.get("ziel", "navigation")},
+    )
+
+
 def unternehmen_export(request):
     flt = UnternehmensFilter(request.GET, request.user)
     felder = [f.feld for f in flt.rechte.felder()]
@@ -197,7 +222,7 @@ def unternehmen_export(request):
 
 
 def _kontakt_uebersicht(rechte, kontakte):
-    """Kennzahlen zur Kontakthistorie, nur wenn der Reiter für die Rolle sichtbar ist."""
+    """Kennzahlen zur Aktivitäten, nur wenn der Reiter für die Rolle sichtbar ist."""
     if not rechte.reiter_typ_sichtbar("kontakte"):
         return None
     from kontakte.dienste import uebersicht

@@ -43,7 +43,7 @@
       </tr>{% empty %}<tr><td colspan="5" class="text-muted">Noch keine Ansprechpartner.</td></tr>{% endfor %}</tbody>
     </table>
   {% elif r.rz.reiter.typ == 'kontakte' %}
-    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?unternehmen={{ u.pk }}&erfassen={{ request.GET.erfassen|urlencode }}" hx-trigger="load"><span class="text-muted small">Kontakthistorie lädt…</span></div>
+    <div id="kontakte-zeitstrahl" hx-get="{% url 'kontakte:zeitstrahl' %}?unternehmen={{ u.pk }}&erfassen={{ request.GET.erfassen|urlencode }}" hx-trigger="load"><span class="text-muted small">Aktivitäten laden…</span></div>
   {% elif r.rz.reiter.typ == 'verlauf' %}
     {% include "adressen/_verlauf.html" %}
   {% endif %}

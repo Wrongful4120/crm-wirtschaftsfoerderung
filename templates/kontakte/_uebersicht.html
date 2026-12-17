@@ -3,7 +3,7 @@
 <div class="karte mb-3">
   <div class="row g-3 align-items-center">
     <div class="col-md-4">
-      <div class="small text-muted">Letzter persönlicher Kontakt</div>
+      <div class="small text-muted">Letzte persönliche Aktivität</div>
       {% if ku.letzter_persoenlich %}
         <a class="fw-semibold text-decoration-none" href="{{ ku.letzter_persoenlich.get_absolute_url }}">{{ ku.letzter_persoenlich.symbol }} {{ ku.letzter_persoenlich.zeitpunkt|date:"d.m.Y" }}, {{ ku.letzter_persoenlich.get_art_display }}</a>
         <div class="small">{{ ku.letzter_persoenlich.betreff }} · {{ ku.letzter_persoenlich.erfasst_von|benutzername }}
@@ -18,14 +18,14 @@
       {% else %}<div class="text-muted">keine</div>{% endif %}
     </div>
     <div class="col-md-2 small">
-      <div><strong>{{ ku.anzahl_persoenlich }}</strong> persönliche Kontakte</div>
+      <div><strong>{{ ku.anzahl_persoenlich }}</strong> persönliche Aktivitäten</div>
       <div><strong>{{ ku.anzahl_masse }}</strong> Serienmails</div>
       {% for w in ku.offene_wiedervorlagen %}<div><span class="badge text-bg-info">Wiedervorlage {{ w.wiedervorlage|date:"d.m." }}</span></div>{% endfor %}
     </div>
     <div class="col-md-3 text-md-end">
       <a class="btn btn-primary btn-sm mb-1" href="?reiter=kontakte&erfassen=telefonat">☎ Telefonat erfassen</a>
       <a class="btn btn-primary btn-sm mb-1" href="?reiter=kontakte&erfassen=besuch">🏭 Besuch erfassen</a>
-      <a class="btn btn-outline-primary btn-sm mb-1" href="?reiter=kontakte">Alle Kontakte ansehen</a>
+      <a class="btn btn-outline-primary btn-sm mb-1" href="?reiter=kontakte">Alle Aktivitäten ansehen</a>
     </div>
   </div>
 </div>

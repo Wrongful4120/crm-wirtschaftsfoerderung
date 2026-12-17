@@ -16,15 +16,20 @@
     <div class="collapse navbar-collapse" id="nav">
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link {% if bereich == 'unternehmen' %}active{% endif %}" href="{% url 'adressen:unternehmen_liste' %}">Unternehmen</a></li>
-        <li class="nav-item"><a class="nav-link {% if bereich == 'kontakte' %}active{% endif %}" href="{% url 'kontakte:liste' %}">Kontakte</a></li>
+        <li class="nav-item"><a class="nav-link {% if bereich == 'kontakte' %}active{% endif %}" href="{% url 'kontakte:liste' %}">Aktivitäten</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'verteiler' %}active{% endif %}" href="{% url 'adressen:verteiler_liste' %}">Verteiler</a></li>
         <li class="nav-item"><a class="nav-link {% if bereich == 'serienmails' %}active{% endif %}" href="{% url 'serienmails:liste' %}">Serienmails</a></li>
         {% if ist_admin %}
         <li class="nav-item"><a class="nav-link {% if bereich == 'einstellungen' %}active{% endif %}" href="{% url 'konfiguration:uebersicht' %}">Einstellungen</a></li>
         {% endif %}
       </ul>
-      <a class="btn btn-sm btn-light me-2" href="{% url 'kontakte:neu' %}">☎ Kontakt erfassen</a>
-      <a class="btn btn-sm btn-outline-light me-3" href="{% url 'serienmails:liste' %}">✉ Serienmail</a>
+      <div class="position-relative me-2" style="width: 220px">
+        <input type="search" name="q" class="form-control form-control-sm" placeholder="🔍 Firma oder Person suchen" autocomplete="off"
+               hx-get="{% url 'adressen:vorschlaege' %}?ziel=navigation" hx-trigger="input changed delay:250ms, search" hx-target="#nav-vorschlaege">
+        <div id="nav-vorschlaege" class="position-absolute" style="z-index: 1050; top: 100%; min-width: 420px"></div>
+      </div>
+      <a class="btn btn-sm btn-light me-2 text-nowrap" href="{% url 'kontakte:neu' %}">✎ Aktivität erfassen</a>
+      <a class="btn btn-sm btn-outline-light me-3 text-nowrap" href="{% url 'serienmails:liste' %}">✉ Serienmail</a>
       <span class="navbar-text me-3 small">
         {{ user.get_full_name|default:user.username }}
         {% for r in user.rollen.all %}<span class="badge text-bg-light ms-1">{{ r.name }}</span>{% endfor %}
@@ -41,7 +46,7 @@
   {% endfor %}
   {% block inhalt %}{% endblock %}
 </main>
-<footer class="container-fluid text-muted small pb-3">Version: {{ crm_version }}</footer>
+<footer class="container-fluid text-muted small pb-3">Version {{ crm_version }}</footer>
 <script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'vendor/htmx.min.js' %}"></script>
 </body>

@@ -94,7 +94,7 @@
             {% for b in betreuer_liste %}<option value="{{ b.pk }}" {% if p.betreuer == b.pk|stringformat:'s' %}selected{% endif %}>{{ b|benutzername }}</option>{% endfor %}
           </select></div>
         {% endif %}
-        <div class="col-md-3"><label class="form-label">Kein persönlicher Kontakt</label>
+        <div class="col-md-3"><label class="form-label">Keine persönliche Aktivität</label>
           <select name="ohne_kontakt" class="form-select form-select-sm"><option value="">egal</option>
             {% for m, t in kontakt_optionen %}<option value="{{ m }}" {% if p.ohne_kontakt == m %}selected{% endif %}>{{ t }}</option>{% endfor %}
           </select></div>

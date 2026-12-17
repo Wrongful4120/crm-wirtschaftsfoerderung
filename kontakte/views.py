@@ -13,7 +13,7 @@ from adressen.models import Person, Unternehmen
 from konfiguration.rechte import Rechte, ist_admin
 
 from .forms import KontaktFilterFormular, KontaktFormular
-from .models import Kontakt
+from .models import Kontakt, arten_dict
 
 
 def _sichtbar(kontakte, user):
@@ -29,9 +29,9 @@ def _darf_bearbeiten(kontakt, user):
 
 
 def zeitstrahl(request):
-    """Kontakthistorie eines Unternehmens oder einer Person (wird per htmx in den Reiter geladen).
+    """Aktivitäten eines Unternehmens oder einer Person (wird per htmx in den Reiter geladen).
 
-    Getrennt in persönliche 1:1-Kontakte und Massenkontakte (Serienmails).
+    Getrennt in persönliche 1:1-Kontakte und Serienmails.
     Oben steht ein Formular zur schnellen Erfassung.
     """
     unternehmen = person = None
@@ -59,7 +59,7 @@ def zeitstrahl(request):
     kontakte = _sichtbar(list((masse if bereich == "masse" else persoenlich)[:200]), request.user)
 
     erfassen = request.GET.get("erfassen", "")
-    arten = {k: v for k, v in Kontakt.ARTEN if k != Kontakt.SERIENMAIL}
+    arten = {k: a for k, a in arten_dict().items() if not a.ist_system and a.aktiv}
     form_unternehmen = unternehmen
     if form_unternehmen is None and person is not None:
         zuordnung = person.zuordnungen.select_related("unternehmen").first()
@@ -103,6 +103,8 @@ def liste(request):
             qs = qs.filter(zeitpunkt__date__gte=d["von"])
         if d["bis"]:
             qs = qs.filter(zeitpunkt__date__lte=d["bis"])
+        if d["zuordnung"] == "ohne":
+            qs = qs.filter(unternehmen__isnull=True, personen__isnull=True)
         if d["wer"] == "ich":
             qs = qs.filter(Q(erfasst_von=request.user) | Q(beteiligte=request.user))
         if d["q"]:
@@ -121,59 +123,97 @@ def liste(request):
     )
     parameter = request.GET.copy()
     parameter.pop("seite", None)
+    ohne_zuordnung = Kontakt.objects.filter(
+        erfasst_von=request.user, unternehmen__isnull=True, personen__isnull=True
+    ).exclude(art=Kontakt.SERIENMAIL).count()
     return render(
         request,
         "kontakte/liste.html",
-        {"form": form, "seite": seite, "wiedervorlagen": wiedervorlagen, "heute": heute, "parameter": parameter.urlencode()},
+        {"form": form, "seite": seite, "wiedervorlagen": wiedervorlagen, "heute": heute,
+         "parameter": parameter.urlencode(), "ohne_zuordnung": ohne_zuordnung},
     )
+
+
+def _zuordnung_aus_post(request):
+    """Unternehmen aus dem Zuordnungsbereich des Formulars (oder None)."""
+    pk = request.POST.get("unternehmen", "").strip()
+    return Unternehmen.objects.filter(pk=pk).first() if pk.isdigit() else None
+
+
+def _ziel_nach_speichern(kontakt):
+    if kontakt.unternehmen:
+        return f"{kontakt.unternehmen.get_absolute_url()}?reiter=kontakte"
+    person = kontakt.personen.first()
+    if person:
+        return f"{person.get_absolute_url()}?reiter=kontakte"
+    return reverse("kontakte:liste") + "?zuordnung=ohne"
 
 
 def neu(request):
-    if not request.GET.get("unternehmen") and not request.GET.get("person"):
-        return _unternehmen_waehlen(request)
-    unternehmen = get_object_or_404(Unternehmen, pk=request.GET["unternehmen"]) if request.GET.get("unternehmen") else None
-    person = get_object_or_404(Person, pk=request.GET["person"]) if request.GET.get("person") else None
+    """Aktivität erfassen: links sofort losschreiben, rechts (jetzt oder später) zuordnen."""
+    unternehmen = Unternehmen.objects.filter(pk=request.GET.get("unternehmen") or 0).first()
+    person = Person.objects.filter(pk=request.GET.get("person") or 0).first()
     if unternehmen is None and person is not None:
         zuordnung = person.zuordnungen.select_related("unternehmen").first()
         unternehmen = zuordnung.unternehmen if zuordnung else None
-    initial = {"zeitpunkt": timezone.localtime().replace(second=0, microsecond=0), "art": request.GET.get("art", Kontakt.TELEFONAT)}
-    if person:
-        initial["personen"] = [person]
-    form = KontaktFormular(request.POST or None, initial=initial, unternehmen=unternehmen)
-    if request.method == "POST" and form.is_valid():
-        kontakt = form.save(commit=False)
-        kontakt.unternehmen = unternehmen
-        kontakt.erfasst_von = request.user
-        kontakt.save()
-        form.save_m2m()
-        messages.success(request, f"{kontakt.get_art_display()} gespeichert.")
-        if unternehmen:
-            return redirect(f"{unternehmen.get_absolute_url()}?reiter=kontakte")
-        if person:
-            return redirect(f"{person.get_absolute_url()}?reiter=kontakte")
-        return redirect("kontakte:liste")
-    zurueck = (
-        f"{unternehmen.get_absolute_url()}?reiter=kontakte" if unternehmen
-        else f"{person.get_absolute_url()}?reiter=kontakte" if person
-        else reverse("kontakte:liste")
-    )
-    return render(request, "kontakte/formular.html", {"form": form, "unternehmen": unternehmen, "person": person, "zurueck": zurueck})
-
-
-def _unternehmen_waehlen(request):
-    """Erster Schritt beim Erfassen über das Menü: Für welches Unternehmen?"""
-    q = request.GET.get("q", "").strip()
-    treffer = []
-    if q:
-        treffer = (
-            Unternehmen.objects.filter(
-                Q(name__icontains=q) | Q(personen__nachname__icontains=q) | Q(personen__vorname__icontains=q)
-            )
-            .distinct()
-            .order_by("name")[:25]
-        )
     art = request.GET.get("art", Kontakt.TELEFONAT)
-    return render(request, "kontakte/unternehmen_waehlen.html", {"q": q, "treffer": treffer, "art": art})
+    initial = {"zeitpunkt": timezone.localtime().replace(second=0, microsecond=0), "art": art}
+    form = KontaktFormular(request.POST or None, initial=initial, frei=True)
+    if request.method == "POST":
+        if "unternehmen" in request.POST:  # ausführliches Formular mit Zuordnungsbereich
+            unternehmen = _zuordnung_aus_post(request)
+        if form.is_valid():
+            kontakt = form.save(commit=False)
+            kontakt.unternehmen = unternehmen
+            kontakt.erfasst_von = request.user
+            kontakt.save()
+            form.save_m2m()
+            if kontakt.ist_zugeordnet:
+                messages.success(request, f"{kontakt.get_art_display()} gespeichert.")
+            else:
+                messages.warning(
+                    request,
+                    f"{kontakt.get_art_display()} gespeichert, aber noch keinem Unternehmen zugeordnet. "
+                    "Du findest sie hier unter „nur ohne Zuordnung“.",
+                )
+            return redirect(_ziel_nach_speichern(kontakt))
+    gewaehlt = [int(x) for x in request.POST.getlist("personen") if x.isdigit()] or ([person.pk] if person else [])
+    return render(
+        request,
+        "kontakte/formular.html",
+        {
+            "form": form,
+            "unternehmen": unternehmen,
+            "gewaehlte_personen": gewaehlt,
+            "zusatz_personen": _zusatz_personen(unternehmen, gewaehlt),
+            "zurueck": request.META.get("HTTP_REFERER") or reverse("kontakte:liste"),
+        },
+    )
+
+
+def _zusatz_personen(unternehmen, gewaehlt):
+    """Gewählte Personen, die nicht beim zugeordneten Unternehmen arbeiten."""
+    qs = Person.objects.filter(pk__in=gewaehlt)
+    if unternehmen:
+        qs = qs.exclude(zuordnungen__unternehmen=unternehmen)
+    return list(qs)
+
+
+def personen_auswahl(request):
+    """htmx: Ansprechpartner eines Unternehmens als Ankreuzliste für den Zuordnungsbereich."""
+    unternehmen = Unternehmen.objects.filter(pk=request.GET.get("unternehmen") or 0).first()
+    gewaehlt = [int(x) for x in request.GET.getlist("personen") if x.isdigit()]
+    personen = (
+        Person.objects.filter(zuordnungen__unternehmen=unternehmen).distinct().order_by("nachname")
+        if unternehmen
+        else Person.objects.none()
+    )
+    return render(
+        request,
+        "kontakte/_personen_auswahl.html",
+        {"unternehmen": unternehmen, "personen": personen, "gewaehlt": gewaehlt,
+         "zusatz_personen": _zusatz_personen(unternehmen, gewaehlt)},
+    )
 
 
 def detail(request, pk):
@@ -186,21 +226,36 @@ def bearbeiten(request, pk):
     kontakt = get_object_or_404(Kontakt, pk=pk)
     if not _darf_bearbeiten(kontakt, request.user) or kontakt.art == Kontakt.SERIENMAIL:
         raise PermissionDenied("Nur die erfassende Person oder die Administration darf ändern.")
-    form = KontaktFormular(request.POST or None, instance=kontakt, unternehmen=kontakt.unternehmen)
+    form = KontaktFormular(request.POST or None, instance=kontakt, frei=True)
+    unternehmen = kontakt.unternehmen
     if request.method == "POST":
         if request.POST.get("loeschen"):
             ziel = kontakt.unternehmen.get_absolute_url() + "?reiter=kontakte" if kontakt.unternehmen else reverse("kontakte:liste")
             kontakt.delete()
-            messages.success(request, "Kontakt gelöscht.")
+            messages.success(request, "Aktivität gelöscht.")
             return redirect(ziel)
+        unternehmen = _zuordnung_aus_post(request)
         if form.is_valid():
-            form.save()
+            kontakt = form.save(commit=False)
+            kontakt.unternehmen = unternehmen
+            kontakt.save()
+            form.save_m2m()
             messages.success(request, "Gespeichert.")
             return redirect(kontakt)
+        gewaehlt = [int(x) for x in request.POST.getlist("personen") if x.isdigit()]
+    else:
+        gewaehlt = list(kontakt.personen.values_list("pk", flat=True))
     return render(
         request,
         "kontakte/formular.html",
-        {"form": form, "unternehmen": kontakt.unternehmen, "zurueck": kontakt.get_absolute_url(), "bearbeiten": True},
+        {
+            "form": form,
+            "unternehmen": unternehmen,
+            "gewaehlte_personen": gewaehlt,
+            "zusatz_personen": _zusatz_personen(unternehmen, gewaehlt),
+            "zurueck": kontakt.get_absolute_url(),
+            "bearbeiten": True,
+        },
     )
 
 

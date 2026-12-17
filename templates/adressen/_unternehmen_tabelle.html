@@ -23,7 +23,7 @@
           <td>{% with w=c.wert %}{% if w|ist_liste %}{% for t in w %}<span class="badge text-bg-{{ t|farbe }} me-1">{{ t.name|default:t }}</span>{% endfor %}{% elif w %}{{ w }}{% else %}<span class="leer">–</span>{% endif %}{% endwith %}</td>
         {% endif %}
       {% endfor %}
-      <td class="text-end pe-3 text-nowrap"><a class="btn btn-sm btn-outline-primary py-0" href="{{ z.u.get_absolute_url }}?reiter=kontakte&erfassen=telefonat" title="Telefonat oder Besuch für dieses Unternehmen erfassen">☎ erfassen</a></td>
+      <td class="text-end pe-3 text-nowrap"><a class="btn btn-sm btn-outline-primary py-0" href="{{ z.u.get_absolute_url }}?reiter=kontakte&erfassen=telefonat" title="Telefonat, Besuch oder Notiz für dieses Unternehmen erfassen">✎ Aktivität</a></td>
     </tr>
   {% empty %}
     <tr><td colspan="{{ spalten|length|add:2 }}" class="text-center text-muted p-4">Keine Unternehmen gefunden.</td></tr>

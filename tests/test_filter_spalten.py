@@ -89,15 +89,8 @@ class SerienmailAusListeTests(Basis):
 
 
 class KontaktErfassenTests(Basis):
-    def test_unternehmen_waehlen(self):
-        c = self.client_fuer(self.bp)
-        u = Unternehmen.objects.first()
-        antwort = c.get("/kontakte/neu/", {"q": u.name})
-        self.assertContains(antwort, "Mit welchem Unternehmen")
-        self.assertContains(antwort, f"{u.get_absolute_url()}?reiter=kontakte&erfassen=telefonat")
-
     def test_liste_hat_erfassen_knopf_und_kein_personen_menue(self):
         antwort = self.client_fuer(self.bp).get("/unternehmen/")
-        self.assertContains(antwort, "☎ erfassen")
-        self.assertContains(antwort, "☎ Kontakt erfassen")
+        self.assertContains(antwort, "✎ Aktivität")
+        self.assertContains(antwort, "✎ Aktivität erfassen")
         self.assertNotContains(antwort, ">Personen</a>")

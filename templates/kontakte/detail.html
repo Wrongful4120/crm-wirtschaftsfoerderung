@@ -4,7 +4,7 @@
 {% block inhalt %}
 <div class="row justify-content-center"><div class="col-lg-9">
 <div class="d-flex align-items-center gap-2 mb-3">
-  {% if k.unternehmen %}<a class="btn btn-sm btn-outline-secondary" href="{{ k.unternehmen.get_absolute_url }}?reiter=kontakte">‹ {{ k.unternehmen }}</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'kontakte:liste' %}">‹ Kontakte</a>{% endif %}
+  {% if k.unternehmen %}<a class="btn btn-sm btn-outline-secondary" href="{{ k.unternehmen.get_absolute_url }}?reiter=kontakte">‹ {{ k.unternehmen }}</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'kontakte:liste' %}">‹ Aktivitäten</a>{% endif %}
   <h1 class="h4 mb-0">{{ k.symbol }} {{ k.betreff }}</h1>
   {% if darf_bearbeiten and k.art != 'serienmail' %}<a class="btn btn-sm btn-outline-primary ms-auto" href="{% url 'kontakte:bearbeiten' k.pk %}">Bearbeiten</a>{% endif %}
 </div>

@@ -6,6 +6,7 @@ app_name = "adressen"
 
 urlpatterns = [
     path("", views.unternehmen_liste, name="unternehmen_liste"),
+    path("vorschlaege/", views.vorschlaege, name="vorschlaege"),
     path("export/", views.unternehmen_export, name="unternehmen_export"),
     path("neu/", views.unternehmen_neu, name="unternehmen_neu"),
     path("<int:pk>/", views.unternehmen_detail, name="unternehmen_detail"),

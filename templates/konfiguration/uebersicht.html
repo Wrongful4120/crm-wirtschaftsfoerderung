@@ -22,6 +22,13 @@
     <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:adressen_tag_changelist' %}">Tags</a>
   </div></div>
   <div class="col-md-6 col-xl-4"><div class="karte h-100">
+    <h2 class="h6">Aktivitäten</h2>
+    <p class="small text-muted">Welche Arten es gibt (Telefonat, Besuch, eigene Arten …), welche Felder sie zeigen, und die Themenliste. Neue Themen können auch alle direkt beim Erfassen anlegen.</p>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:kontakte_aktivitaetsart_changelist' %}">Aktivitätsarten</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:kontakte_aktivitaetsart_add' %}">+ Neue Art</a>
+    <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:kontakte_thema_changelist' %}">Themen</a>
+  </div></div>
+  <div class="col-md-6 col-xl-4"><div class="karte h-100">
     <h2 class="h6">Benutzer und Rollen</h2>
     <ul class="small">{% for r in rollen %}<li>{{ r.name }}: {% for b in r.benutzer.all %}{{ b.get_full_name|default:b.username }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-muted">niemand</span>{% endfor %}</li>{% endfor %}</ul>
     <a class="btn btn-sm btn-outline-primary" href="{% url 'admin:auth_user_changelist' %}">Benutzer</a>

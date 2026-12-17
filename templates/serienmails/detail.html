@@ -64,7 +64,7 @@
     <form method="post" action="{% url 'serienmails:versenden' mail.pk %}" onsubmit="return confirm('Serienmail jetzt an {{ anzahl }} Empfänger versenden? Im Prototyp landen alle Mails im Testpostfach.')">{% csrf_token %}
       <button class="btn btn-primary w-100" {% if not anzahl %}disabled{% endif %}>An {{ anzahl }} Empfänger versenden</button>
     </form>
-    <p class="small text-muted mt-2 mb-0">Prototyp: Alle Mails landen im lokalen Testpostfach, nichts geht wirklich raus. Jeder Versand wird in der Kontakthistorie vermerkt.</p>
+    <p class="small text-muted mt-2 mb-0">Prototyp: Alle Mails landen im lokalen Testpostfach, nichts geht wirklich raus. Jeder Versand wird bei den Aktivitäten jedes angeschriebenen Unternehmens vermerkt.</p>
     {% else %}<p class="small text-muted mb-0">Deine Rolle darf Serienmails vorbereiten, aber nicht versenden.</p>{% endif %}
   </div>
   {% endif %}

@@ -199,7 +199,7 @@ class KontaktUebersichtTests(Basis):
 
     def test_uebersicht_auf_unternehmensseite(self):
         antwort = self.client_fuer(self.bp).get(self.u.get_absolute_url())
-        self.assertContains(antwort, "Letzter persönlicher Kontakt")
+        self.assertContains(antwort, "Letzte persönliche Aktivität")
         self.assertContains(antwort, "vor über einem Jahr")
         self.assertContains(antwort, "Telefonat erfassen")
         self.assertContains(antwort, "Letzte Serienmail")
@@ -221,6 +221,6 @@ class KontaktUebersichtTests(Basis):
 
     def test_liste_zeigt_letzte_kontakte(self):
         antwort = self.client_fuer(self.bp).get("/unternehmen/?q=Übersicht")
-        self.assertContains(antwort, "Letzter pers. Kontakt")
+        self.assertContains(antwort, "Letzte Aktivität")
         self.assertContains(antwort, "Letzte Serienmail")
         self.assertContains(antwort, "filterbereich")

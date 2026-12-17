@@ -1,0 +1,24 @@
+{# Suchvorschläge beim Tippen. ziel = navigation (Links) oder zuordnung (Übernehmen ins Formular) #}
+{% if q|length >= 2 %}
+<div class="list-group shadow-sm vorschlaege">
+  {% for u in unternehmen %}
+    {% if ziel == 'zuordnung' %}
+    <button type="button" class="list-group-item list-group-item-action py-1" onclick="zuordnen({{ u.pk }}, '{{ u.name|escapejs }}', null)">
+      🏢 <strong>{{ u.name }}</strong>{% with s=u.hauptstandort %}{% if s %} <span class="small text-muted">{{ s.ort }}</span>{% endif %}{% endwith %}
+    </button>
+    {% else %}
+    <a class="list-group-item list-group-item-action py-1" href="{{ u.get_absolute_url }}">🏢 <strong>{{ u.name }}</strong>{% with s=u.hauptstandort %}{% if s %} <span class="small text-muted">{{ s.ort }}</span>{% endif %}{% endwith %}</a>
+    {% endif %}
+  {% endfor %}
+  {% for z in personen %}
+    {% if ziel == 'zuordnung' %}
+    <button type="button" class="list-group-item list-group-item-action py-1" onclick="zuordnen({% if z.firma %}{{ z.firma.pk }}, '{{ z.firma.name|escapejs }}'{% else %}null, null{% endif %}, {{ z.person.pk }})">
+      👤 {{ z.person }}{% if z.firma %} <span class="small text-muted">· {{ z.firma.name }}</span>{% endif %}
+    </button>
+    {% else %}
+    <a class="list-group-item list-group-item-action py-1" href="{{ z.person.get_absolute_url }}">👤 {{ z.person }}{% if z.firma %} <span class="small text-muted">· {{ z.firma.name }}</span>{% endif %}</a>
+    {% endif %}
+  {% endfor %}
+  {% if not unternehmen and not personen %}<div class="list-group-item small text-muted">Nichts gefunden.</div>{% endif %}
+</div>
+{% endif %}

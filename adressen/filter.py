@@ -202,7 +202,7 @@ class UnternehmensFilter:
                 kuerzlich = persoenlich.filter(zeitpunkt__gte=grenze).exclude(unternehmen=None)
                 bedingungen.append(~Q(pk__in=kuerzlich.values("unternehmen_id")))
                 text = f"seit {monate} Monaten"
-            self.aktiv.append(AktiverFilter("Kein persönlicher Kontakt", text, "ohne_kontakt"))
+            self.aktiv.append(AktiverFilter("Keine persönliche Aktivität", text, "ohne_kontakt"))
 
         for feld in self.zusatzfelder():
             bedingungen.extend(self._zusatzfeld_filter(feld))

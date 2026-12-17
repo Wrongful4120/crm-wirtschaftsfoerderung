@@ -5,7 +5,7 @@ Ein CRM, das Schritt für Schritt für die Arbeit von Wirtschaftsförderungen en
 - **Stufe 1, Adressverwaltung:** Unternehmen, Standorte, Ansprechpartner,
   Branchen nach WZ 2025, Tags, frei definierbare Zusatzfelder, Filter, Verteiler und
   Rollen mit einstellbarer Sichtbarkeit.
-- **Stufe 2, Kontakthistorie und Serienmails:** Telefonate, Vor-Ort-Besuche, Termine,
+- **Stufe 2, Aktivitäten und Serienmails:** Telefonate, Vor-Ort-Besuche, Termine,
   Mails und Notizen dokumentieren, Wiedervorlagen, Serienmails an Verteiler mit
   Vorschau, Testmail, Abmeldelink und Versandprotokoll.
 
@@ -80,33 +80,44 @@ echten Einsatz geändert werden.
    noch laufende alte Version selbst und baut die neue.
 4. Prüfen: unten auf jeder Seite (und auf der Anmeldeseite) steht „Version: …“ mit Datum.
 
-## Kurzanleitung: die drei häufigsten Aufgaben
+## Kurzanleitung: die häufigsten Aufgaben
 
-1. **Telefonat oder Besuch festhalten:** oben im blauen Menü auf „☎ Kontakt erfassen“ klicken,
-   Firma suchen und auswählen. Oder in der Unternehmensliste in der Zeile auf „☎ erfassen“.
-   Dann Art wählen, Betreff und „Was wurde besprochen?“ ausfüllen, „Kontakt speichern“.
-2. **Unternehmen filtern:** in der Unternehmensliste auf „⚙ Filter“. Links stehen die Bedingungen
-   zum Einschließen (mehrere Branchen möglich, UND oder ODER), rechts in Rot die Ausschlüsse
-   („nicht in Branche …“, „ohne Tag …“). Dann „Filter anwenden“.
-3. **Serienmail an die gefilterten Unternehmen:** nach dem Filtern auf den grünen Knopf
-   „✉ Serienmail an diese … Unternehmen“, Namen vergeben, „Weiter zur Serienmail“, Text schreiben,
-   Vorschau und Testmail prüfen, „Jetzt versenden“ (geht nur ins Testpostfach).
+1. **Telefonat, Besuch oder Notiz festhalten:** oben im blauen Menü „✎ Aktivität erfassen“.
+   Links sofort losschreiben (Art, Betreff, „Was wurde besprochen?“). Rechts unter „Zuordnung“
+   ein paar Buchstaben tippen und Firma oder Person aus den Vorschlägen anklicken, jetzt oder später.
+   Ohne Zuordnung Gespeichertes steht unter „Aktivitäten“ → „nur ohne Zuordnung“.
+2. **Firma oder Person finden:** oben im Menü ins Suchfeld tippen, Vorschläge erscheinen sofort.
+3. **Unternehmen filtern:** Unternehmensliste → „⚙ Filter“ (mehrere Branchen, UND/ODER, rote Ausschlüsse).
+4. **Serienmail:** nach dem Filtern grüner Knopf „✉ Serienmail an diese … Unternehmen“. Jede versendete
+   Mail steht danach bei jedem angeschriebenen Unternehmen unter „Aktivitäten“ → „Serienmails“.
+5. **Eigene Aktivitätsarten und Themen:** Einstellungen → „Aktivitätsarten“ (Name, Symbol, ob Dauer/Ort
+   abgefragt werden). Neue Themen kann jede Person direkt beim Erfassen eintippen.
 
 Spalten der Liste stellt jede Person über „▦ Spalten“ selbst ein; die Administration kann dort
-den Standard für alle festlegen. Personen werden über ihr Unternehmen gepflegt
-(Reiter „Ansprechpartner“); die Suche findet auch Personennamen.
+den Standard für alle festlegen.
+
+## Versionen
+
+Die laufende Version steht unten auf jeder Seite und auf der Anmeldeseite.
+
+- **2.3** (17.12.2026): „Aktivität“ statt „Kontakt“, erst schreiben und später zuordnen,
+  Suchvorschläge beim Tippen, Aktivitätsarten konfigurierbar, neue Themen beim Erfassen.
+- **2.2** (17.12.2026): Filterbereich mit UND/ODER und Ausschlüssen, Spaltenauswahl, Serienmail aus der Liste.
+- **2.1** (16.12.2026): Übersicht oben auf der Firmenseite, Liste mit letzter Aktivität.
+- **2.0** (16.12.2026): Stufe 2, Aktivitäten und Serienmails.
+- **1.0** (16.12.2026): Stufe 1, Adressverwaltung.
 
 ## Was Stufe 2 kann
 
 - **So erfassen Sie ein Telefonat oder einen Besuch:** Unternehmen öffnen, oben auf
   „☎ Telefonat erfassen“ oder „🏭 Besuch erfassen“ klicken, Betreff und unter
-  „Was wurde besprochen?“ den Inhalt eintragen, „Kontakt speichern“.
+  „Was wurde besprochen?“ den Inhalt eintragen, „Aktivität speichern“.
 - **Übersicht oben auf jeder Unternehmens- und Personenseite**: letzter persönlicher Kontakt
   (rot, wenn noch nie oder lange her), letzte Serienmail, Anzahl der Kontakte, offene Wiedervorlagen.
-- **Getrennte Historie**: „Persönliche Kontakte“ (1:1) und „Massenkontakte (Serienmails)“.
-- **Unternehmensliste** mit Spalten „Letzter pers. Kontakt“ und „Letzte Serienmail“;
+- **Getrennte Historie**: „Persönliche Aktivitäten“ (1:1) und „Serienmails“.
+- **Unternehmensliste** mit Spalten „Letzte Aktivität“ und „Letzte Serienmail“;
   die Filterleiste lässt sich mit „☰ Filter“ ein- und ausklappen.
-- **Kontakthistorie** als eigener Reiter bei jedem Unternehmen und jeder Person:
+- **Aktivitäten** als eigener Reiter bei jedem Unternehmen und jeder Person:
   Telefonat, Vor-Ort-Besuch, Termin, Mail gesendet/erhalten, Notiz; mit Gesprächspartnern,
   Themen (z. B. Fördermittel, Flächensuche), Notiz, nächsten Schritten, beteiligten Kollegen.
 - **Vertrauliche Kontakte**: Inhalt sehen nur die erfassende Person, Beteiligte und die Administration.
@@ -115,7 +126,7 @@ den Standard für alle festlegen. Personen werden über ihr Unternehmen gepflegt
 - **Unternehmensliste**: Spalte „Letzter Kontakt“ und Filter „kein persönlicher Kontakt seit 6/12/24 Monaten / noch nie“.
 - **Serienmails** an feste oder dynamische Verteiler: Platzhalter ({{briefanrede}}, {{unternehmen}} …),
   Vorschau, Testmail, Versand mit Bestätigung, Versandprotokoll, Abmeldelink (ohne Anmeldung nutzbar),
-  automatischer Eintrag in der Kontakthistorie. Abgemeldete Personen werden künftig ausgeschlossen.
+  automatischer Eintrag in der Aktivitäten. Abgemeldete Personen werden künftig ausgeschlossen.
 - **Versandrecht pro Rolle**: Entwürfe dürfen alle anlegen, versenden nur Rollen mit Haken
   „Darf Serienmails versenden“ (Einstellungen → Rollen).
 - **Sicherheitsgurt im Prototyp**: Mails gehen nur an das Testpostfach und nur an Adressen auf `.example`
@@ -142,7 +153,7 @@ docker compose exec web python manage.py lade_wz --datei /pfad/zur/datei.tsv
 - Aufbau:
   - `konfiguration/`: Rollen, Reiter, Feld-Definitionen, Feldrechte (`rechte.py` berechnet, wer was sieht)
   - `adressen/`: Unternehmen, Standorte, Personen, Tags, WZ, Filter, Verteiler, Import/Export
-  - `kontakte/`: Kontakthistorie, Themen, Wiedervorlagen
+  - `kontakte/`: Aktivitäten, Themen, Wiedervorlagen
   - `serienmails/`: Serienmails, Versand (`versand.py`), Empfänge und Abmeldungen
   - Zusatzfelder liegen als JSON am Datensatz (`zusatzfelder`), ihre Definition in `FeldDefinition`.
 

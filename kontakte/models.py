@@ -1,6 +1,10 @@
-"""Kontakthistorie: Telefonate, Vor-Ort-Besuche, Mails und Notizen."""
+"""Aktivitäten: Telefonate, Vor-Ort-Besuche, Mails, Notizen und Serienmails.
+
+Intern heißt das Modell weiterhin ``Kontakt``; auf der Oberfläche heißt es „Aktivität“.
+"""
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db import models
 from django.urls import reverse
 from simple_history.models import HistoricalRecords
@@ -25,6 +29,51 @@ class Thema(models.Model):
         return self.name
 
 
+class Aktivitaetsart(models.Model):
+    """Art einer Aktivität, z. B. Telefonat oder Vor-Ort-Besuch. Pflegt die Administration."""
+
+    schluessel = models.SlugField(
+        max_length=20, unique=True, help_text="Technischer Name, nach dem Anlegen nicht mehr ändern"
+    )
+    name = models.CharField(max_length=60)
+    symbol = models.CharField(max_length=4, default="•", help_text="Ein Emoji, z. B. ☎ oder 🏭")
+    reihenfolge = models.PositiveIntegerField(default=100)
+    aktiv = models.BooleanField(default=True, help_text="Inaktive Arten kann man nicht mehr neu wählen")
+    mit_dauer = models.BooleanField("Feld Dauer anzeigen", default=True)
+    mit_ort = models.BooleanField("Feld Ort anzeigen", default=False)
+    ist_system = models.BooleanField(
+        default=False, editable=False, help_text="Wird vom Programm gesetzt (z. B. Serienmail)"
+    )
+
+    class Meta:
+        verbose_name = "Aktivitätsart"
+        verbose_name_plural = "Aktivitätsarten"
+        ordering = ["reihenfolge", "name"]
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        cache.delete(CACHE_ARTEN)
+
+    def delete(self, *args, **kwargs):
+        super().delete(*args, **kwargs)
+        cache.delete(CACHE_ARTEN)
+
+
+CACHE_ARTEN = "kontakte:aktivitaetsarten"
+
+
+def arten_dict():
+    """{schluessel: Aktivitaetsart} mit kurzem Zwischenspeicher."""
+    arten = cache.get(CACHE_ARTEN)
+    if arten is None:
+        arten = {a.schluessel: a for a in Aktivitaetsart.objects.all()}
+        cache.set(CACHE_ARTEN, arten, 30)
+    return arten
+
+
 class Kontakt(models.Model):
     TELEFONAT = "telefonat"
     BESUCH = "besuch"
@@ -33,6 +82,7 @@ class Kontakt(models.Model):
     TERMIN = "termin"
     NOTIZ = "notiz"
     SERIENMAIL = "serienmail"
+    # Grundausstattung; die gültigen Arten stehen in Aktivitaetsart (konfigurierbar).
     ARTEN = [
         (TELEFONAT, "Telefonat"),
         (BESUCH, "Vor-Ort-Besuch"),
@@ -52,7 +102,7 @@ class Kontakt(models.Model):
         SERIENMAIL: "📣",
     }
 
-    art = models.CharField(max_length=20, choices=ARTEN, default=TELEFONAT)
+    art = models.CharField("Art", max_length=20, default=TELEFONAT)
     zeitpunkt = models.DateTimeField("Datum und Uhrzeit")
     dauer_minuten = models.PositiveIntegerField("Dauer (Minuten)", null=True, blank=True)
     unternehmen = models.ForeignKey(
@@ -91,8 +141,8 @@ class Kontakt(models.Model):
     history = HistoricalRecords()
 
     class Meta:
-        verbose_name = "Kontakt"
-        verbose_name_plural = "Kontakte"
+        verbose_name = "Aktivität"
+        verbose_name_plural = "Aktivitäten"
         ordering = ["-zeitpunkt"]
         indexes = [models.Index(fields=["unternehmen", "-zeitpunkt"])]
 
@@ -102,9 +152,18 @@ class Kontakt(models.Model):
     def get_absolute_url(self):
         return reverse("kontakte:detail", args=[self.pk])
 
+    def get_art_display(self):
+        a = arten_dict().get(self.art)
+        return a.name if a else dict(self.ARTEN).get(self.art, self.art)
+
     @property
     def symbol(self):
-        return self.SYMBOLE.get(self.art, "•")
+        a = arten_dict().get(self.art)
+        return a.symbol if a else self.SYMBOLE.get(self.art, "•")
+
+    @property
+    def ist_zugeordnet(self):
+        return self.unternehmen_id is not None or self.personen.exists()
 
     def darf_inhalt_sehen(self, user, admin=False):
         if not self.vertraulich or admin:

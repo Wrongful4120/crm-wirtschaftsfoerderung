@@ -1,18 +1,20 @@
 {% extends "base.html" %}
 {% load crm %}
-{% block titel %}Kontakte{% endblock %}
+{% block titel %}Aktivitäten{% endblock %}
 {% block inhalt %}
 <div class="row g-3">
 <section class="col-lg-8">
   <div class="d-flex align-items-center gap-2 mb-2">
-    <h1 class="h4 mb-0">Kontakte <span class="badge text-bg-secondary">{{ seite.paginator.count }}</span></h1>
-    <a class="btn btn-sm btn-primary ms-auto" href="{% url 'kontakte:neu' %}?art=notiz">+ Kontakt ohne Unternehmen</a>
+    <h1 class="h4 mb-0">Aktivitäten <span class="badge text-bg-secondary">{{ seite.paginator.count }}</span></h1>
+    <a class="btn btn-sm btn-primary ms-auto" href="{% url 'kontakte:neu' %}?art=notiz">+ Aktivität erfassen</a>
   </div>
+  {% if ohne_zuordnung %}<div class="alert alert-warning py-2 small">Du hast <strong>{{ ohne_zuordnung }}</strong> Aktivität{{ ohne_zuordnung|pluralize:"en" }} ohne Zuordnung. <a href="?zuordnung=ohne">Jetzt anzeigen und zuordnen</a></div>{% endif %}
   <form method="get" class="karte mb-3 row g-2 align-items-end mx-0">
     <div class="col-md-3">{{ form.art }}</div>
     <div class="col-md-3">{{ form.thema }}</div>
     <div class="col-md-3">{{ form.wer }}</div>
     <div class="col-md-3">{{ form.q }}</div>
+    <div class="col-md-3">{{ form.zuordnung }}</div>
     <div class="col-md-3"><label class="small text-muted">von</label>{{ form.von }}</div>
     <div class="col-md-3"><label class="small text-muted">bis</label>{{ form.bis }}</div>
     <div class="col-md-3"><button class="btn btn-sm btn-primary w-100">Filtern</button></div>
@@ -24,9 +26,9 @@
       <td class="ps-3 text-nowrap small">{{ k.zeitpunkt|date:"d.m.Y H:i" }}</td>
       <td class="text-nowrap">{{ k.symbol }} <span class="small">{{ k.get_art_display }}</span></td>
       <td><a href="{{ k.get_absolute_url }}">{{ k.betreff }}</a>{% for t in k.themen.all %} <span class="badge text-bg-light border">{{ t }}</span>{% endfor %}</td>
-      <td>{% if k.unternehmen %}<a href="{{ k.unternehmen.get_absolute_url }}?reiter=kontakte">{{ k.unternehmen }}</a>{% else %}–{% endif %}</td>
+      <td>{% if k.unternehmen %}<a href="{{ k.unternehmen.get_absolute_url }}?reiter=kontakte">{{ k.unternehmen }}</a>{% elif k.personen.all %}{{ k.personen.all|join:", " }}{% else %}<a class="badge text-bg-warning text-decoration-none" href="{% url 'kontakte:bearbeiten' k.pk %}">noch zuordnen</a>{% endif %}</td>
       <td class="small">{{ k.erfasst_von|benutzername }}</td>
-    </tr>{% empty %}<tr><td colspan="5" class="text-muted p-3">Keine Kontakte gefunden.</td></tr>{% endfor %}</tbody>
+    </tr>{% empty %}<tr><td colspan="5" class="text-muted p-3">Keine Aktivitäten gefunden.</td></tr>{% endfor %}</tbody>
   </table></div>
   {% if seite.has_other_pages %}<nav class="mt-2"><ul class="pagination pagination-sm">
     {% if seite.has_previous %}<li class="page-item"><a class="page-link" href="?{{ parameter }}&seite={{ seite.previous_page_number }}">‹ zurück</a></li>{% endif %}
