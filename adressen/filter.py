@@ -195,14 +195,14 @@ class UnternehmensFilter:
             Kontakt = apps.get_model("kontakte", "Kontakt")
             persoenlich = Kontakt.objects.exclude(art="serienmail")
             if monate >= 999:
-                bedingungen.append(~Q(pk__in=persoenlich.exclude(unternehmen=None).values("unternehmen_id")))
+                bedingungen.append(~Q(pk__in=persoenlich.exclude(firmen=None).values("firmen")))
                 text = "noch nie"
             else:
                 grenze = timezone.now() - timedelta(days=round(monate * 30.4))
-                kuerzlich = persoenlich.filter(zeitpunkt__gte=grenze).exclude(unternehmen=None)
-                bedingungen.append(~Q(pk__in=kuerzlich.values("unternehmen_id")))
+                kuerzlich = persoenlich.filter(zeitpunkt__gte=grenze).exclude(firmen=None)
+                bedingungen.append(~Q(pk__in=kuerzlich.values("firmen")))
                 text = f"seit {monate} Monaten"
-            self.aktiv.append(AktiverFilter("Keine persönliche Aktivität", text, "ohne_kontakt"))
+            self.aktiv.append(AktiverFilter("Keine direkte Aktivität", text, "ohne_kontakt"))
 
         for feld in self.zusatzfelder():
             bedingungen.extend(self._zusatzfeld_filter(feld))

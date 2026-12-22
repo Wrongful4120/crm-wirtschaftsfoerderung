@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titel %}Serienmail: Zielgruppe{% endblock %}
+{% block inhalt %}
+{% include "serienmails/_schritte.html" %}
+<div class="row g-3">
+<div class="col-lg-8">
+  <div class="karte mb-3">
+    <h2 class="h6 mb-1">An wen soll die Serienmail gehen?</h2>
+    <p class="small text-muted">Setze die Zielgruppe aus Bausteinen zusammen. Alles, was du hinzufügst, wird zusammengezählt. Was du ausschließt, fällt wieder heraus. Tipp: Für genaue Filter (Branche, Größe, Ort …) filterst du in der <a href="{% url 'adressen:unternehmen_liste' %}">Unternehmensliste</a> und klickst dort auf „Serienmail an …“.</p>
+
+    <div class="mb-2 fw-semibold small">Hinzufügen</div>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      {% for b in bausteine %}{% if b.modus != 'minus' %}
+      <form method="post" class="chip">{% csrf_token %}<i class="bi {{ b.symbol }}"></i> <span class="text-muted">{{ b.typ_name }}:</span> {{ b.text }}<button name="entfernen" value="{{ forloop.counter0 }}" aria-label="entfernen">×</button></form>
+      {% endif %}{% endfor %}
+      {% if not bausteine %}<span class="small text-muted fst-italic">Noch nichts gewählt.</span>{% endif %}
+    </div>
+    <div class="mb-2 fw-semibold small">Ausschließen</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% for b in bausteine %}{% if b.modus == 'minus' %}
+      <form method="post" class="chip minus">{% csrf_token %}<i class="bi {{ b.symbol }}"></i> <span class="text-muted">{{ b.typ_name }}:</span> {{ b.text }}<button name="entfernen" value="{{ forloop.counter0 }}" aria-label="entfernen">×</button></form>
+      {% endif %}{% endfor %}
+      {% if not hat_minus %}<span class="small text-muted fst-italic">Noch nichts. Zum Beispiel Unternehmen mit Tag „Nachfolge“ oder ein bestimmtes Unternehmen.</span>{% endif %}
+    </div>
+  </div>
+
+  <form method="post" class="karte" id="baustein-form">{% csrf_token %}
+    <h2 class="h6">Baustein hinzufügen</h2>
+    <div class="btn-group mb-3" role="group">
+      <input type="radio" class="btn-check" name="modus" id="modus-plus" value="plus" checked><label class="btn btn-outline-primary btn-sm" for="modus-plus"><i class="bi bi-plus-lg"></i> hinzufügen</label>
+      <input type="radio" class="btn-check" name="modus" id="modus-minus" value="minus"><label class="btn btn-outline-danger btn-sm" for="modus-minus"><i class="bi bi-dash-lg"></i> ausschließen</label>
+    </div>
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Was?</label>
+        <select class="form-select" name="typ" id="baustein-typ" onchange="bausteinTyp()">
+          {% for k, n in typen %}{% if k != 'wz' or darf_wz %}<option value="{{ k }}">{{ n }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small fw-semibold">Welche?</label>
+        <select class="form-select baustein-wert" name="wert_gespeichert" data-typ="gespeichert">{% for f in gespeicherte %}<option value="{{ f.pk }}">{{ f.name }}</option>{% empty %}<option value="">– keine gespeicherten Filter –</option>{% endfor %}</select>
+        <select class="form-select baustein-wert" name="wert_verteiler" data-typ="verteiler">{% for v in verteiler %}<option value="{{ v.pk }}">{{ v.name }}</option>{% empty %}<option value="">– keine Verteiler –</option>{% endfor %}</select>
+        <select class="form-select baustein-wert" name="wert_tag" data-typ="tag">{% for t in tags %}<option value="{{ t.pk }}">{% if t.gruppe %}{{ t.gruppe.name }}: {% endif %}{{ t.name }}</option>{% endfor %}</select>
+        <select class="form-select baustein-wert" name="wert_wz" data-typ="wz">{% for k in wz %}<option value="{{ k.code }}">{% if k.ebene == 'abteilung' %}&nbsp;&nbsp;&nbsp;{% endif %}{{ k.code }} {{ k.bezeichnung|truncatechars:60 }}</option>{% endfor %}</select>
+        <input class="form-control baustein-wert" name="wert_unternehmen" data-typ="unternehmen" list="liste-firmen" placeholder="Name eintippen …" autocomplete="off">
+        <input class="form-control baustein-wert" name="wert_person" data-typ="person" list="liste-personen" placeholder="Name eintippen …" autocomplete="off">
+        <datalist id="liste-firmen">{% for pk, name in firmen %}<option value="{{ name }} #{{ pk }}">{% endfor %}</datalist>
+        <datalist id="liste-personen">{% for p in personen %}<option value="{{ p.voller_name }} #{{ p.pk }}">{% endfor %}</datalist>
+      </div>
+      <div class="col-md-3"><button class="btn btn-outline-primary w-100"><i class="bi bi-check-lg"></i> Übernehmen</button></div>
+    </div>
+  </form>
+
+  <form method="post" class="d-flex justify-content-end mt-3">{% csrf_token %}
+    <input type="hidden" name="weiter" value="1"><input type="hidden" name="typ" value="">
+    <button class="btn btn-primary" {% if not bausteine %}disabled{% endif %}>Weiter: Wer bekommt die Mail? ›</button>
+  </form>
+</div>
+<aside class="col-lg-4">{% include "serienmails/_zusammenfassung.html" %}</aside>
+</div>
+{% endblock %}
+{% block skripte %}
+<script>
+  function bausteinTyp() {
+    const typ = document.getElementById("baustein-typ").value;
+    document.querySelectorAll(".baustein-wert").forEach(e => e.classList.toggle("d-none", e.dataset.typ !== typ));
+  }
+  bausteinTyp();
+</script>
+{% endblock %}

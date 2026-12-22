@@ -4,7 +4,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Max, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -19,7 +19,6 @@ from .forms import (
     ImportFormular,
     InVerteilerFormular,
     PersonVerknuepfenFormular,
-    SerienmailAuswahlFormular,
     StandortFormular,
     VerteilerFormular,
     ZuordnungFormular,
@@ -115,8 +114,8 @@ def unternehmen_liste(request):
         .select_related("wz_haupt")
         .prefetch_related("standorte", "tags")
         .annotate(
-            letzter_kontakt=Max("kontakte__zeitpunkt", filter=~Q(kontakte__art="serienmail")),
-            letzte_serienmail=Max("kontakte__zeitpunkt", filter=Q(kontakte__art="serienmail")),
+            letzter_kontakt=Max("aktivitaeten__zeitpunkt", filter=~Q(aktivitaeten__art="serienmail")),
+            letzte_serienmail=Max("aktivitaeten__zeitpunkt", filter=Q(aktivitaeten__art="serienmail")),
         )
     )
     sortierung = request.GET.get("sort", "name")
@@ -176,7 +175,6 @@ def unternehmen_liste(request):
         "gewaehlte_tags": request.GET.getlist("tag"),
         "gewaehlte_groessen": request.GET.getlist("groesse"),
         "wz_liste": WZKlasse.objects.filter(ebene__in=["abschnitt", "abteilung", "gruppe"]).order_by("pfad"),
-        "serienmail_formular": SerienmailAuswahlFormular(),
         "betreuer_liste": get_user_model().objects.filter(betreute_unternehmen__isnull=False).distinct(),
         "zusatzfelder": flt.zusatzfelder(),
         "gespeicherte_filter": GespeicherterFilter.objects.filter(
@@ -261,7 +259,7 @@ def unternehmen_detail(request, pk):
     aktiv = request.GET.get("reiter") or reiter[0]["rz"].reiter.schluessel
     kontext = {
         "u": u,
-        "ku": _kontakt_uebersicht(rechte, u.kontakte.all(), u),
+        "ku": _kontakt_uebersicht(rechte, u.aktivitaeten.all(), u),
         "reiter": reiter,
         "aktiv": aktiv,
         "standorte": u.standorte.all(),
@@ -575,37 +573,22 @@ def spalten_speichern(request):
 
 @require_POST
 def serienmail_aus_auswahl(request):
-    """Startet eine Serienmail an die gerade gefilterten Unternehmen.
-
-    Legt dafür im Hintergrund einen gespeicherten Filter und einen dynamischen
-    Verteiler an und öffnet dann den Serienmail-Entwurf.
-    """
+    """Startet den Serienmail-Assistenten mit den gerade gefilterten Unternehmen als erstem Baustein."""
     from django.utils import timezone
 
-    form = SerienmailAuswahlFormular(request.POST)
+    from serienmails.models import Serienmail
+
     parameter = request.POST.get("parameter", "")
-    if not form.is_valid():
-        messages.error(request, "Bitte einen Namen angeben.")
-        return redirect(reverse("adressen:unternehmen_liste") + "?" + parameter)
-    name = form.cleaned_data["name"].strip()
-    basis, nr = name, 2
-    while Verteiler.objects.filter(name=name).exists():
-        name = f"{basis} ({nr})"
-        nr += 1
-    with transaction.atomic():
-        gespeichert = GespeicherterFilter.objects.create(
-            name=name, besitzer=request.user, fuer_alle=False, parameter=parameter
-        )
-        verteiler = Verteiler.objects.create(
-            name=name,
-            zweck=f"Angelegt aus der Unternehmensliste am {timezone.localtime():%d.%m.%Y %H:%M}",
-            art=Verteiler.ART_DYNAMISCH,
-            verantwortlich=request.user,
-            filter=gespeichert,
-            empfaenger=form.cleaned_data["empfaenger"],
-        )
-    messages.success(request, f"Verteiler „{verteiler}“ angelegt. Jetzt Betreff und Text schreiben.")
-    return redirect(reverse("serienmails:neu") + f"?verteiler={verteiler.pk}")
+    flt = UnternehmensFilter(QueryDict(parameter), request.user)
+    flt.queryset()
+    text = "; ".join(f"{a.bezeichnung}: {a.wert}" for a in flt.aktiv) or "alle Unternehmen"
+    mail = Serienmail.objects.create(
+        titel=f"Serienmail vom {timezone.localtime():%d.%m.%Y %H:%M}",
+        erstellt_von=request.user,
+        zielgruppe={"bausteine": [{"modus": "plus", "typ": "filter", "wert": parameter, "text": text}]},
+    )
+    messages.success(request, "Deine Auswahl ist als Zielgruppe übernommen. Du kannst weitere Bausteine hinzufügen oder ausschließen.")
+    return redirect("serienmails:zielgruppe", pk=mail.pk)
 
 
 @require_POST

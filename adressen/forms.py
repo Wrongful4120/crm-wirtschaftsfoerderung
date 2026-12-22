@@ -92,6 +92,18 @@ class DynamischesFormular(forms.ModelForm):
             self.fields["tags"].widget = forms.CheckboxSelectMultiple(
                 choices=self.fields["tags"].choices
             )
+            # Neue Tags direkt beim Erfassen anlegen, gleich hinter der Tag-Auswahl
+            neu = forms.CharField(
+                required=False,
+                label="Neuer Tag",
+                widget=forms.TextInput(attrs={"placeholder": "+ neuen Tag eintippen (mehrere mit Komma trennen)"}),
+            )
+            felder = {}
+            for name, feld in self.fields.items():
+                felder[name] = feld
+                if name == "tags":
+                    felder["neue_tags"] = neu
+            self.fields = felder
         if "betreuer" in self.fields:
             self.fields["betreuer"].queryset = get_user_model().objects.filter(is_active=True)
             self.fields["betreuer"].label_from_instance = lambda u: u.get_full_name() or u.username
@@ -107,10 +119,27 @@ class DynamischesFormular(forms.ModelForm):
             else:
                 werte[feld.schluessel] = wert
         obj.zusatzfelder = werte
+        original = self.save_m2m
+
+        def save_m2m():
+            original()
+            self.tags_anlegen(obj)
+
+        self.save_m2m = save_m2m
         if commit:
             obj.save()
             self.save_m2m()
         return obj
+
+    def tags_anlegen(self, obj):
+        """Neue Tags aus dem Feld „Neuer Tag“ anlegen und zuordnen."""
+        if "neue_tags" not in self.fields:
+            return
+        for name in (self.cleaned_data.get("neue_tags") or "").split(","):
+            name = " ".join(name.split())[:100]
+            if name:
+                tag = Tag.objects.filter(name__iexact=name).first() or Tag.objects.create(name=name)
+                obj.tags.add(tag)
 
 
 def baue_formular_klasse(model, feld_zugriffe):

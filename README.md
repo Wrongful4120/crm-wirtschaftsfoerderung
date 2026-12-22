@@ -84,13 +84,17 @@ echten Einsatz geändert werden.
 
 1. **Telefonat, Besuch oder Notiz festhalten:** oben rechts „+ Aktivität“ (oder auf der Firmenseite);
    das Formular gleitet von rechts herein.
-   Links sofort losschreiben (Art, Betreff, „Was wurde besprochen?“). Rechts unter „Zuordnung“
-   ein paar Buchstaben tippen und Firma oder Person aus den Vorschlägen anklicken, jetzt oder später.
+   Links sofort losschreiben (Art, Titel, Inhalt). Rechts unter „Beteiligt“ ein paar Buchstaben
+   tippen und Firmen oder Personen anklicken, gern mehrere, auch aus verschiedenen Firmen.
    Ohne Zuordnung Gespeichertes steht unter „Aktivitäten“ → „nur ohne Zuordnung“.
 2. **Firma oder Person finden:** oben im Menü ins Suchfeld tippen, Vorschläge erscheinen sofort.
 3. **Unternehmen filtern:** Unternehmensliste → „⚙ Filter“ (mehrere Branchen, UND/ODER, rote Ausschlüsse).
-4. **Serienmail:** nach dem Filtern grüner Knopf „✉ Serienmail an diese … Unternehmen“. Jede versendete
-   Mail steht danach bei jedem angeschriebenen Unternehmen unter „Aktivitäten“ → „Serienmails“.
+4. **Serienmail:** Menü „Serienmails“ → „+ Neue Serienmail“. Der Assistent führt durch vier Schritte:
+   ① Zielgruppe aus Bausteinen (Verteiler, Tag, Branche, gespeicherter Filter, einzelne Firma oder Person,
+   jeweils hinzufügen oder ausschließen), ② wer die Mail bekommt (Hauptkontakt, alle Ansprechpartner oder
+   allgemeine Unternehmensadresse), ③ Text, ④ prüfen, Testmail, senden. Alternativ in der Unternehmensliste
+   filtern und auf „Serienmail an …“ klicken. Jede Serienmail steht danach bei den Unternehmen unter
+   „Aktivitäten“ → „Breitenaktionen“, getrennt von den direkten Aktivitäten.
 5. **Aufgabe an Kolleg:innen geben:** beim Erfassen einer Aktivität im blauen Kasten „📌 Aufgabe …“
    Person, Text und Datum wählen. Oder Menü „Aufgaben“ → „+ Neue Aufgabe“. Die Person bekommt eine Mail
    (im Prototyp nur ins Testpostfach) und sieht die Zahl offener Aufgaben gelb im Menü. Abhaken mit ✓.
@@ -108,6 +112,10 @@ den Standard für alle festlegen.
 
 Die laufende Version steht unten auf jeder Seite und auf der Anmeldeseite.
 
+- **2.6** (22.12.2026): Feste Merkmale (Ausbildungsbetrieb, exportorientiert, Flächenbedarf, Förderthemen,
+  interne Einschätzung) entfernt, neue Tags direkt beim Erfassen anlegen. Aktivität mit Titel und Inhalt,
+  ohne „vertraulich“, mit mehreren Beteiligten aus verschiedenen Firmen. Firmenseite trennt direkte Aktivitäten
+  von Breitenaktionen. Serienmail-Assistent in vier Schritten mit Zielgruppe aus Bausteinen.
 - **2.5** (17.12.2026): Neue Oberfläche: Seitenleiste links, ruhiges helles Design, Aktivität erfassen
   und Filter als Seitenpanel von rechts, Kennzahl-Kacheln auf der Firmenseite.
 - **2.4** (17.12.2026): Aufgaben an Kolleg:innen mit Mail-Benachrichtigung, Mail-Import per Drag & Drop
@@ -126,7 +134,7 @@ Die laufende Version steht unten auf jeder Seite und auf der Anmeldeseite.
   „Was wurde besprochen?“ den Inhalt eintragen, „Aktivität speichern“.
 - **Übersicht oben auf jeder Unternehmens- und Personenseite**: letzter persönlicher Kontakt
   (rot, wenn noch nie oder lange her), letzte Serienmail, Anzahl der Kontakte, offene Wiedervorlagen.
-- **Getrennte Historie**: „Persönliche Aktivitäten“ (1:1) und „Serienmails“.
+- **Getrennte Historie**: „Direkt mit diesem Unternehmen“ und „Breitenaktionen“ (Serienmails).
 - **Unternehmensliste** mit Spalten „Letzte Aktivität“ und „Letzte Serienmail“;
   die Filterleiste lässt sich mit „☰ Filter“ ein- und ausklappen.
 - **Aktivitäten** als eigener Reiter bei jedem Unternehmen und jeder Person:

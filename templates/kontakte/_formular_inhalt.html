@@ -3,7 +3,7 @@
 <div class="row g-3">
   <div class="{% if panel %}col-md-7{% else %}col-lg-8{% endif %}">
     <div class="karte">
-      <p class="small text-muted mb-3">Einfach losschreiben, auch während des Gesprächs. Die Zuordnung rechts kannst du jetzt oder später machen.</p>
+      <p class="small text-muted mb-3">Einfach losschreiben, auch während des Gesprächs. Wer beteiligt war, kannst du rechts jetzt oder später eintragen.</p>
       {% include "kontakte/_kontakt_felder.html" with ausfuehrlich=True prefix="voll" %}
       <div class="d-flex gap-2">
         <button class="btn btn-primary">Speichern</button>
@@ -14,48 +14,59 @@
   </div>
   <div class="{% if panel %}col-md-5{% else %}col-lg-4{% endif %}">
     <div class="karte position-sticky" style="top: 5rem">
-      <strong class="d-block mb-1">Zuordnung</strong>
-      <p class="small text-muted">Mit welchem Unternehmen oder welcher Person? Tippe ein paar Buchstaben, dann erscheinen Vorschläge.</p>
-      <input type="hidden" name="unternehmen" id="zuordnung-unternehmen" value="{{ unternehmen.pk|default:'' }}">
-      <div id="zuordnung-anzeige" class="mb-2 {% if not unternehmen %}d-none{% endif %}">
-        <div class="d-flex align-items-center border rounded p-2 bg-light">
-          <span class="fw-semibold" id="zuordnung-name">{{ unternehmen.name }}</span>
-          <button type="button" class="btn btn-sm btn-link text-danger ms-auto" onclick="zuordnungEntfernen()">entfernen</button>
-        </div>
-      </div>
-      <input type="search" class="form-control" placeholder="z. B. Bauer" autocomplete="off"
+      <strong class="d-block mb-1">Beteiligt</strong>
+      <p class="small text-muted">Unternehmen und Personen, mit denen die Aktivität stattfand. Auch mehrere, auch aus verschiedenen Firmen. Tippe ein paar Buchstaben.</p>
+      <input type="hidden" name="beteiligt_formular" value="1">
+      <input type="search" class="form-control" placeholder="Firma oder Person, z. B. Bauer" autocomplete="off"
              name="q" hx-get="{% url 'adressen:vorschlaege' %}?ziel=zuordnung" hx-trigger="input changed delay:250ms, search"
              hx-target="#zuordnung-vorschlaege" hx-include="this" id="zuordnung-suche">
       <div id="zuordnung-vorschlaege" class="mt-1"></div>
-      <div id="personen-auswahl" class="mt-3">
-        {% include "kontakte/_personen_auswahl.html" with personen=unternehmen.personen.all gewaehlt=gewaehlte_personen %}
+      <div class="mt-3">
+        <div class="small text-muted mb-1">Unternehmen</div>
+        <div id="beteiligt-firmen" class="d-flex flex-wrap gap-1">
+          {% for u in beteiligt.firmen %}<span class="chip" data-firma="{{ u.pk }}">🏢 {{ u.name }}<input type="hidden" name="unternehmen" value="{{ u.pk }}"><button type="button" aria-label="entfernen" onclick="chipEntfernen(this)">×</button></span>{% endfor %}
+        </div>
+        <div class="small text-muted mb-1 mt-2">Personen</div>
+        <div id="beteiligt-personen" class="d-flex flex-wrap gap-1">
+          {% for p in beteiligt.personen %}<span class="chip" data-person="{{ p.pk }}">👤 {{ p.voller_name }}<input type="hidden" name="personen" value="{{ p.pk }}"><button type="button" aria-label="entfernen" onclick="chipEntfernen(this)">×</button></span>{% endfor %}
+        </div>
+        <p id="beteiligt-leer" class="small text-muted fst-italic mt-2 {% if beteiligt.firmen or beteiligt.personen %}d-none{% endif %}">Noch niemand eingetragen.</p>
       </div>
-      <p class="small text-muted mt-3 mb-0">Ohne Zuordnung gespeicherte Aktivitäten findest du unter „Aktivitäten“ → „nur ohne Zuordnung“.</p>
+      <div id="personen-auswahl" class="mt-3" hx-get="{% url 'kontakte:personen_auswahl' %}" hx-trigger="beteiligt-geaendert from:body" hx-include="#beteiligt-firmen, #beteiligt-personen">
+        {% include "kontakte/_personen_auswahl.html" with vorschlaege=beteiligt.vorschlaege %}
+      </div>
+      <p class="small text-muted mt-3 mb-0">Ohne Beteiligte gespeicherte Aktivitäten findest du unter „Aktivitäten“ → „nur ohne Zuordnung“.</p>
     </div>
   </div>
 </div>
 </form>
 <script>
-  // Zuordnung aus einem Vorschlag übernehmen
-  function zuordnen(unternehmenId, unternehmenName, personId) {
-    const feld = document.getElementById("zuordnung-unternehmen");
-    const gewaehlt = Array.from(document.querySelectorAll("#personen-auswahl input[name=personen]:checked")).map(e => e.value);
-    if (personId && !gewaehlt.includes(String(personId))) gewaehlt.push(String(personId));
-    if (unternehmenId) {
-      feld.value = unternehmenId;
-      document.getElementById("zuordnung-name").textContent = unternehmenName;
-      document.getElementById("zuordnung-anzeige").classList.remove("d-none");
-    }
-    const params = new URLSearchParams();
-    params.set("unternehmen", feld.value);
-    gewaehlt.forEach(p => params.append("personen", p));
-    htmx.ajax("GET", "{% url 'kontakte:personen_auswahl' %}?" + params.toString(), "#personen-auswahl");
+  // Beteiligte als „Chips“: Firmen und Personen hinzufügen oder entfernen
+  function chip(art, id, text) {
+    const s = document.createElement("span");
+    s.className = "chip"; s.dataset[art] = id;
+    s.textContent = (art === "firma" ? "🏢 " : "👤 ") + text;
+    const i = document.createElement("input");
+    i.type = "hidden"; i.name = art === "firma" ? "unternehmen" : "personen"; i.value = id;
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label", "entfernen");
+    b.onclick = () => chipEntfernen(b);
+    s.append(i, b);
+    return s;
+  }
+  function beteiligtGeaendert() {
+    const leer = !document.querySelector("#beteiligt-firmen .chip, #beteiligt-personen .chip");
+    document.getElementById("beteiligt-leer").classList.toggle("d-none", !leer);
+    htmx.trigger(document.body, "beteiligt-geaendert");
+  }
+  function beteiligtWaehlen(firmaId, firmaName, personId, personName) {
+    if (firmaId && !document.querySelector(`#beteiligt-firmen [data-firma="${firmaId}"]`))
+      document.getElementById("beteiligt-firmen").append(chip("firma", firmaId, firmaName));
+    if (personId && !document.querySelector(`#beteiligt-personen [data-person="${personId}"]`))
+      document.getElementById("beteiligt-personen").append(chip("person", personId, personName));
     document.getElementById("zuordnung-vorschlaege").innerHTML = "";
     document.getElementById("zuordnung-suche").value = "";
+    beteiligtGeaendert();
   }
-  function zuordnungEntfernen() {
-    document.getElementById("zuordnung-unternehmen").value = "";
-    document.getElementById("zuordnung-anzeige").classList.add("d-none");
-    zuordnen(null, null, null);
-  }
+  function chipEntfernen(knopf) { knopf.closest(".chip").remove(); beteiligtGeaendert(); }
 </script>

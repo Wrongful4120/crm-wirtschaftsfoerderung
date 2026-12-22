@@ -1,15 +1,15 @@
 {% load crm %}
-{# Umschalter persönlich / Serienmails; Erfassen öffnet das Seitenpanel #}
+{# Umschalter: direkte Aktivitäten / Breitenaktionen; Erfassen öffnet das Seitenpanel #}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
 <ul class="nav nav-pills">
-  <li class="nav-item"><a class="nav-link {% if bereich == 'persoenlich' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}" hx-target="#kontakte-zeitstrahl">Persönliche Aktivitäten <span class="badge text-bg-light">{{ anzahl_persoenlich }}</span></a></li>
-  <li class="nav-item"><a class="nav-link {% if bereich == 'masse' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}&bereich=masse" hx-target="#kontakte-zeitstrahl">Serienmails <span class="badge text-bg-light">{{ anzahl_masse }}</span></a></li>
+  <li class="nav-item"><a class="nav-link {% if bereich == 'persoenlich' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}" hx-target="#kontakte-zeitstrahl">Direkt mit {% if person %}dieser Person{% else %}diesem Unternehmen{% endif %} <span class="badge text-bg-light">{{ anzahl_persoenlich }}</span></a></li>
+  <li class="nav-item"><a class="nav-link {% if bereich == 'masse' %}active{% endif %}" href="#" hx-get="{% url 'kontakte:zeitstrahl' %}?{{ ziel }}&bereich=masse" hx-target="#kontakte-zeitstrahl">Breitenaktionen <span class="badge text-bg-light">{{ anzahl_masse }}</span></a></li>
 </ul>
   <a class="btn btn-primary btn-sm ms-auto" href="{% url 'kontakte:neu' %}?{{ ziel }}" data-panel="{% url 'kontakte:neu' %}?{{ ziel }}" data-panel-titel="Neue Aktivität"><i class="bi bi-plus-lg"></i> Aktivität erfassen</a>
 </div>
 
 {% if bereich == 'masse' %}
-<p class="small text-muted">Aktivitäten, die gleichzeitig an viele gingen. Später kommen hier auch Veranstaltungen dazu.</p>
+<p class="small text-muted">Aktionen, die gleichzeitig an viele Unternehmen gingen, etwa Serienmails. Sie richten sich nicht speziell an {% if person %}diese Person{% else %}dieses Unternehmen{% endif %} und stehen deshalb getrennt. Später kommen hier auch Veranstaltungen dazu.</p>
 <table class="table table-sm">
   <thead><tr><th>Datum</th><th>Serienmail</th><th>{% if person %}Unternehmen{% else %}Empfänger{% endif %}</th><th>Versendet von</th></tr></thead>
   <tbody>{% for k in kontakte %}<tr>
@@ -27,13 +27,11 @@
     <div class="small text-muted">{{ k.zeitpunkt|date:"D, d.m.Y H:i" }} · {{ k.get_art_display }}{% if k.dauer_minuten %} · {{ k.dauer_minuten }} Min.{% endif %} · {{ k.erfasst_von|benutzername }}{% if person and k.unternehmen %} · <a href="{{ k.unternehmen.get_absolute_url }}">{{ k.unternehmen }}</a>{% endif %}</div>
     <a class="fw-semibold text-decoration-none" href="{{ k.get_absolute_url }}">{{ k.betreff }}</a>
     {% for t in k.themen.all %}<span class="badge text-bg-light border ms-1">{{ t.name }}</span>{% endfor %}
-    {% if k.vertraulich %}<span class="badge text-bg-warning ms-1">vertraulich</span>{% endif %}
     {% if k.personen.all and not person %}<div class="small">mit {% for p in k.personen.all %}<a href="{{ p.get_absolute_url }}">{{ p.voller_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
-    {% if k.inhalt_sichtbar %}
+    {% with andere=k.firmen.all %}{% if andere|length > 1 %}<div class="small text-muted">gemeinsam mit {% for f in andere %}{% if f.pk != unternehmen.pk %}<a href="{{ f.get_absolute_url }}">{{ f.name }}</a> {% endif %}{% endfor %}</div>{% endif %}{% endwith %}
       {% with zw=k.zusatzwerte %}{% if zw %}<div class="small mt-1">{% for b, w in zw %}<span class="me-3"><span class="text-muted">{{ b }}:</span> {{ w }}</span>{% endfor %}</div>{% endif %}{% endwith %}
       {% if k.notiz %}<div class="mt-1">{{ k.notiz|linebreaksbr|truncatewords_html:60 }}</div>{% endif %}
       {% if k.ergebnis %}<div class="mt-1 small"><strong>Nächste Schritte:</strong> {{ k.ergebnis|linebreaksbr }}</div>{% endif %}
-    {% else %}<div class="small text-muted fst-italic">Inhalt vertraulich</div>{% endif %}
     {% if k.wiedervorlage and not k.wiedervorlage_erledigt %}<div class="small mt-1"><span class="badge text-bg-info">Wiedervorlage {{ k.wiedervorlage|date:"d.m.Y" }}</span></div>{% endif %}
   </div>
 </div>

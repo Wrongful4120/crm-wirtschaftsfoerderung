@@ -3,7 +3,7 @@
 <div class="list-group shadow-sm vorschlaege">
   {% for u in unternehmen %}
     {% if ziel == 'zuordnung' %}
-    <button type="button" class="list-group-item list-group-item-action py-1" onclick="zuordnen({{ u.pk }}, '{{ u.name|escapejs }}', null)">
+    <button type="button" class="list-group-item list-group-item-action py-1" onclick="beteiligtWaehlen({{ u.pk }}, '{{ u.name|escapejs }}', null, null)">
       🏢 <strong>{{ u.name }}</strong>{% with s=u.hauptstandort %}{% if s %} <span class="small text-muted">{{ s.ort }}</span>{% endif %}{% endwith %}
     </button>
     {% else %}
@@ -12,7 +12,7 @@
   {% endfor %}
   {% for z in personen %}
     {% if ziel == 'zuordnung' %}
-    <button type="button" class="list-group-item list-group-item-action py-1" onclick="zuordnen({% if z.firma %}{{ z.firma.pk }}, '{{ z.firma.name|escapejs }}'{% else %}null, null{% endif %}, {{ z.person.pk }})">
+    <button type="button" class="list-group-item list-group-item-action py-1" onclick="beteiligtWaehlen({% if z.firma %}{{ z.firma.pk }}, '{{ z.firma.name|escapejs }}'{% else %}null, null{% endif %}, {{ z.person.pk }}, '{{ z.person.voller_name|escapejs }}')">
       👤 {{ z.person }}{% if z.firma %} <span class="small text-muted">· {{ z.firma.name }}</span>{% endif %}
     </button>
     {% else %}

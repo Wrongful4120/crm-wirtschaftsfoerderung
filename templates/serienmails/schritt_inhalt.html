@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titel %}Serienmail: Inhalt{% endblock %}
+{% block inhalt %}
+{% include "serienmails/_schritte.html" %}
+<div class="row g-3">
+<div class="col-lg-8">
+<form method="post" class="karte" novalidate>{% csrf_token %}
+  <h2 class="h6 mb-3">Was soll in der Mail stehen?</h2>
+  {% include "adressen/_formularfelder.html" with form=form %}
+  <div class="d-flex justify-content-between">
+    <a class="btn btn-outline-secondary" href="{% url 'serienmails:empfaenger' mail.pk %}">‹ Zurück</a>
+    <button class="btn btn-primary">Weiter: Prüfen und senden ›</button>
+  </div>
+</form>
+</div>
+<aside class="col-lg-4">
+  <div class="karte mb-3">
+    <strong>Platzhalter</strong>
+    <p class="small text-muted">Werden für jeden Empfänger ersetzt. Einfach in Betreff oder Text schreiben.</p>
+    <table class="table table-sm small mb-2">{% for p, erklaerung in platzhalter %}<tr><td><code>{{ p }}</code></td><td>{{ erklaerung }}</td></tr>{% endfor %}</table>
+    <p class="small text-muted mb-0">Geht die Mail an eine allgemeine Unternehmensadresse, wird <code>{% templatetag openvariable %}briefanrede{% templatetag closevariable %}</code> zu „Sehr geehrte Damen und Herren“. Ein Abmeldelink wird automatisch angehängt.</p>
+  </div>
+  {% include "serienmails/_zusammenfassung.html" %}
+</aside>
+</div>
+{% endblock %}

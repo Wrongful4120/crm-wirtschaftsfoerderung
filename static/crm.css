@@ -169,3 +169,23 @@ a { text-decoration: none; }
 .list-group-item { border-left: 0; border-right: 0; }
 .alert { border-radius: 12px; }
 .tabelle-unternehmen { font-size: 14px; }
+
+/* Chips für Beteiligte und Zielgruppen-Bausteine */
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .35rem .2rem .65rem; border-radius: 999px;
+  background: #eef3fb; border: 1px solid #d6e2f5; font-size: .85rem; line-height: 1.4; }
+.chip button { border: 0; background: transparent; color: #6b7280; font-size: 1rem; line-height: 1; padding: 0 .25rem; border-radius: 50%; }
+.chip button:hover { color: #b42318; background: #fde8e8; }
+.chip.minus { background: #fdf0ef; border-color: #f5d0cc; }
+
+/* Wizard-Schritte */
+.schritte { display: flex; gap: .5rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.schritte a, .schritte span { display: flex; align-items: center; gap: .5rem; padding: .45rem .9rem; border-radius: 999px;
+  text-decoration: none; color: #6b7280; background: #f2f3f5; font-size: .9rem; }
+.schritte .nr { display: inline-grid; place-items: center; line-height: 1; flex-shrink: 0; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #fff; font-weight: 600; font-size: .8rem; }
+.schritte .aktiv { background: var(--bs-primary, #0a66d8); color: #fff; }
+.schritte .aktiv .nr { color: var(--bs-primary, #0a66d8); }
+.schritte .fertig { color: #1f7a3f; background: #e7f6ec; }
+.wahlkarte { display: block; border: 1.5px solid #e3e6ea; border-radius: 14px; padding: .9rem 1rem; cursor: pointer; height: 100%; background: #fff; }
+.wahlkarte:hover { border-color: #b9c7dc; }
+.btn-check:checked + .wahlkarte { border-color: var(--bs-primary, #0a66d8); box-shadow: 0 0 0 3px rgba(10,102,216,.12); }
+.zahl-gross { font-size: 2rem; font-weight: 650; line-height: 1.1; letter-spacing: -.02em; }

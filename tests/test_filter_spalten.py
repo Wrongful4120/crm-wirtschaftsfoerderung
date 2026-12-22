@@ -65,28 +65,14 @@ class SpaltenTests(Basis):
 class SerienmailAusListeTests(Basis):
     def test_serienmail_aus_gefilterter_liste(self):
         c = self.client_fuer(self.admin)
-        antwort = c.post(
-            "/unternehmen/serienmail/",
-            {"name": "Industrie-Einladung", "empfaenger": "hauptkontakte", "parameter": "wz=C"},
-        )
-        v = Verteiler.objects.get(name="Industrie-Einladung")
-        self.assertEqual(v.art, Verteiler.ART_DYNAMISCH)
-        self.assertEqual(v.filter.parameter, "wz=C")
-        self.assertRedirects(antwort, f"/serienmails/neu/?verteiler={v.pk}")
-        # Entwurf anlegen und Empfänger prüfen
-        c.post(f"/serienmails/neu/?verteiler={v.pk}", {
-            "titel": "Einladung", "verteiler": v.pk, "absender_name": "WiFö",
-            "absender_email": "info@wirtschaftsfoerderung.example", "betreff": "Hallo", "text": "Text",
-        })
-        mail = Serienmail.objects.get(titel="Einladung")
-        self.assertEqual(mail.verteiler, v)
-
-    def test_name_doppelt(self):
-        c = self.client_fuer(self.admin)
-        for _ in range(2):
-            c.post("/unternehmen/serienmail/", {"name": "Gleich", "empfaenger": "alle", "parameter": ""})
-        self.assertTrue(Verteiler.objects.filter(name="Gleich (2)").exists())
-
+        antwort = c.post("/unternehmen/serienmail/", {"parameter": "wz=C"})
+        mail = Serienmail.objects.latest("pk")
+        self.assertRedirects(antwort, f"/serienmails/{mail.pk}/zielgruppe/")
+        baustein = mail.zielgruppe["bausteine"][0]
+        self.assertEqual((baustein["typ"], baustein["wert"]), ("filter", "wz=C"))
+        self.assertIn("Branche", baustein["text"])
+        # Kein Verteiler und kein gespeicherter Filter mehr nötig
+        self.assertIsNone(mail.verteiler)
 
 class KontaktErfassenTests(Basis):
     def test_liste_hat_erfassen_knopf_und_kein_personen_menue(self):

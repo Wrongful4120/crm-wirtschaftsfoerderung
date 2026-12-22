@@ -11,9 +11,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape, linebreaks
 
-from adressen.dienste import verteiler_empfaenger
 from kontakte.models import Kontakt
 
+from . import zielgruppe
 from .models import Empfang, Serienmail
 
 
@@ -60,7 +60,8 @@ def baue_nachricht(serienmail, person, unternehmen, funktion, an, token=None, te
 
 
 def empfaenger(serienmail, user):
-    return verteiler_empfaenger(serienmail.verteiler, user)
+    """(aktiv, ausgeschlossen, kennzahlen) – siehe zielgruppe.berechnen."""
+    return zielgruppe.berechnen(serienmail, user)
 
 
 def adresse_erlaubt(email):
@@ -68,8 +69,9 @@ def adresse_erlaubt(email):
 
 
 def testmail(serienmail, user, an):
-    aktiv, _ = empfaenger(serienmail, user)
-    person, unternehmen, funktion = aktiv[0] if aktiv else (None, None, "")
+    aktiv, _, _ = empfaenger(serienmail, user)
+    e = aktiv[0] if aktiv else zielgruppe.Empfaenger(None, None, "", an)
+    person, unternehmen, funktion = e.person, e.unternehmen, e.funktion
     if not adresse_erlaubt(an):
         raise VersandFehler("Im Prototyp gehen Mails nur an Adressen, die auf .example enden.")
     baue_nachricht(serienmail, person, unternehmen, funktion, an, test=True).send()
@@ -93,12 +95,14 @@ def versenden(serienmail: Serienmail, user):
         gesperrt.versendet_von = user
         gesperrt.save()
 
-    aktiv, _ = empfaenger(serienmail, user)
+    aktiv, _, _ = empfaenger(serienmail, user)
     ergebnis = {"gesendet": 0, "uebersprungen": 0, "fehler": 0}
+    # Eine Aktivität „Serienmail“ je Unternehmen (bzw. je Person ohne Unternehmen), als Breitenaktion
+    aktivitaeten = {}
     try:
-        for person, unternehmen, funktion in aktiv:
-            empfang = Empfang(serienmail=gesperrt, person=person, unternehmen=unternehmen, email=person.email)
-            if not adresse_erlaubt(person.email):
+        for e in aktiv:
+            empfang = Empfang(serienmail=gesperrt, person=e.person, unternehmen=e.unternehmen, email=e.email)
+            if not adresse_erlaubt(e.email):
                 empfang.status = Empfang.UEBERSPRUNGEN
                 empfang.hinweis = "Prototyp: nur .example-Adressen"
                 empfang.save()
@@ -107,21 +111,26 @@ def versenden(serienmail: Serienmail, user):
             empfang.save()
             try:
                 nachricht = baue_nachricht(
-                    gesperrt, person, unternehmen, funktion, person.email, token=empfang.abmelde_token
+                    gesperrt, e.person, e.unternehmen, e.funktion, e.email, token=empfang.abmelde_token
                 )
                 nachricht.connection = verbindung
                 nachricht.send()
                 empfang.status = Empfang.GESENDET
                 ergebnis["gesendet"] += 1
-                kontakt = Kontakt.objects.create(
-                    art=Kontakt.SERIENMAIL,
-                    zeitpunkt=gesperrt.versendet_am,
-                    unternehmen=unternehmen,
-                    betreff=f"Serienmail: {gesperrt.betreff}",
-                    erfasst_von=user,
-                    serienmail=gesperrt,
-                )
-                kontakt.personen.add(person)
+                schluessel = ("u", e.unternehmen.pk) if e.unternehmen else ("p", e.person.pk)
+                kontakt = aktivitaeten.get(schluessel)
+                if kontakt is None:
+                    kontakt = Kontakt.objects.create(
+                        art=Kontakt.SERIENMAIL,
+                        zeitpunkt=gesperrt.versendet_am,
+                        unternehmen=e.unternehmen,
+                        betreff=f"Serienmail: {gesperrt.betreff}",
+                        erfasst_von=user,
+                        serienmail=gesperrt,
+                    )
+                    aktivitaeten[schluessel] = kontakt
+                if e.person:
+                    kontakt.personen.add(e.person)
             except Exception as fehler:  # noqa: BLE001 - jeder Fehler wird protokolliert
                 empfang.status = Empfang.FEHLER
                 empfang.hinweis = str(fehler)[:250]

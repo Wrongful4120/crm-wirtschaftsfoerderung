@@ -11,7 +11,10 @@
   <div class="ms-auto d-flex flex-wrap gap-2">
     <button class="btn {% if aktive %}btn-primary{% else %}btn-hell{% endif %}" type="button" data-bs-toggle="offcanvas" data-bs-target="#filterbereich"><i class="bi bi-funnel"></i> Filter{% if aktive %} · {{ aktive|length }}{% endif %}</button>
     <button class="btn btn-hell" data-bs-toggle="modal" data-bs-target="#spaltenWaehlen" title="Spalten auswählen"><i class="bi bi-layout-three-columns"></i></button>
-    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#serienmailAuswahl"><i class="bi bi-envelope"></i> Serienmail an {{ anzahl|intcomma }}</button>
+    <form method="post" action="{% url 'adressen:serienmail_aus_auswahl' %}" {% if not aktive %}onsubmit="return confirm('Es ist kein Filter gesetzt. Die Serienmail ginge an alle {{ anzahl }} Unternehmen. Trotzdem starten? Du kannst die Zielgruppe danach noch ändern.')"{% endif %}>{% csrf_token %}
+      <input type="hidden" name="parameter" value="{{ parameter }}">
+      <button class="btn btn-success" title="Startet den Serienmail-Assistenten mit dieser Auswahl als Zielgruppe"><i class="bi bi-envelope"></i> Serienmail an {{ anzahl|intcomma }}</button>
+    </form>
     {% if darf_anlegen %}<a class="btn btn-primary" href="{% url 'adressen:unternehmen_neu' %}"><i class="bi bi-plus-lg"></i> Unternehmen</a>{% endif %}
     <div class="dropdown">
       <button class="btn btn-hell" data-bs-toggle="dropdown" title="Weitere Aktionen"><i class="bi bi-three-dots"></i></button>
@@ -90,7 +93,7 @@
             {% for b in betreuer_liste %}<option value="{{ b.pk }}" {% if p.betreuer == b.pk|stringformat:'s' %}selected{% endif %}>{{ b|benutzername }}</option>{% endfor %}
           </select></div>
         {% endif %}
-        <div class="col-md-3"><label class="form-label">Keine persönliche Aktivität</label>
+        <div class="col-md-3"><label class="form-label">Keine direkte Aktivität</label>
           <select name="ohne_kontakt" class="form-select form-select-sm"><option value="">egal</option>
             {% for m, t in kontakt_optionen %}<option value="{{ m }}" {% if p.ohne_kontakt == m %}selected{% endif %}>{{ t }}</option>{% endfor %}
           </select></div>
@@ -160,18 +163,6 @@
     {% if eigene_spalten %}<button class="btn btn-outline-secondary me-auto" name="zuruecksetzen" value="1">Auf Standard zurücksetzen</button>{% endif %}
     <button class="btn btn-primary">Speichern</button>
   </div>
-</form></div></div>
-
-<div class="modal fade" id="serienmailAuswahl" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:serienmail_aus_auswahl' %}">{% csrf_token %}
-  <div class="modal-header"><h5 class="modal-title">Serienmail an {{ anzahl|intcomma }} Unternehmen</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-  <div class="modal-body">
-    <input type="hidden" name="parameter" value="{{ parameter }}">
-    {% if not aktive %}<div class="alert alert-warning small">Es ist kein Filter gesetzt. Die Mail ginge an <strong>alle</strong> Unternehmen. Tipp: erst über „⚙ Filter“ eingrenzen.</div>{% endif %}
-    <div class="mb-3"><label class="form-label">{{ serienmail_formular.name.label }}</label>{{ serienmail_formular.name }}</div>
-    <div class="mb-3"><label class="form-label">{{ serienmail_formular.empfaenger.label }}</label>{{ serienmail_formular.empfaenger }}</div>
-    <p class="small text-muted mb-0">Danach schreibst du Betreff und Text, siehst eine Vorschau und kannst eine Testmail schicken. Versendet wird erst, wenn du auf „Jetzt versenden“ klickst, und auch dann nur ins Testpostfach.</p>
-  </div>
-  <div class="modal-footer"><button class="btn btn-success">Weiter zur Serienmail</button></div>
 </form></div></div>
 
 <div class="modal fade" id="filterSpeichern" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'adressen:filter_speichern' %}">{% csrf_token %}

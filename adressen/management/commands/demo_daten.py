@@ -93,12 +93,7 @@ TAGS = {
 }
 
 ZUSATZFELDER = [
-    ("ausbildungsbetrieb", "Ausbildungsbetrieb", FeldDefinition.JANEIN, "", "kennzahlen"),
     ("umsatzklasse", "Umsatzklasse", FeldDefinition.AUSWAHL, "unter 2 Mio. €\n2 bis 10 Mio. €\n10 bis 50 Mio. €\nüber 50 Mio. €", "kennzahlen"),
-    ("exportorientiert", "Exportorientiert", FeldDefinition.JANEIN, "", "weitere"),
-    ("flaechenbedarf_m2", "Flächenbedarf (m²)", FeldDefinition.ZAHL, "", "weitere"),
-    ("foerderthemen", "Interesse an Förderthemen", FeldDefinition.MEHRFACH, "Innovation\nDigitalisierung\nEnergie und Klima\nFachkräfte\nInvestition", "weitere"),
-    ("interne_einschaetzung", "Interne Einschätzung", FeldDefinition.LANGTEXT, "", "weitere"),
 ]
 
 FUNKTIONEN = ["Geschäftsführung", "Geschäftsführung", "Inhaber/in", "Personalleitung", "Vertriebsleitung", "Assistenz der Geschäftsführung", "Technische Leitung", "Kaufmännische Leitung"]
@@ -293,21 +288,9 @@ class Command(BaseCommand):
 
     def _zusatzwerte(self, rng, ma):
         werte = {}
-        if rng.random() < 0.8:
-            werte["ausbildungsbetrieb"] = ma >= 10 and rng.random() < 0.6
         if rng.random() < 0.7:
             stufe = 0 if ma < 20 else 1 if ma < 100 else 2 if ma < 400 else 3
             werte["umsatzklasse"] = ["unter 2 Mio. €", "2 bis 10 Mio. €", "10 bis 50 Mio. €", "über 50 Mio. €"][stufe]
-        if rng.random() < 0.6:
-            werte["exportorientiert"] = rng.random() < 0.35
-        if rng.random() < 0.12:
-            werte["flaechenbedarf_m2"] = rng.choice([500, 1000, 1500, 2500, 5000, 10000])
-        if rng.random() < 0.4:
-            werte["foerderthemen"] = rng.sample(["Innovation", "Digitalisierung", "Energie und Klima", "Fachkräfte", "Investition"], k=rng.randint(1, 3))
-        if rng.random() < 0.15:
-            werte["interne_einschaetzung"] = rng.choice(
-                ["Expansionspläne am Standort, Flächensuche läuft.", "Nachfolge ungeklärt, Gespräch anbieten.", "Fachkräftemangel in der Produktion."]
-            )
         return werte
 
     def _personen(self, u, domain, ma, rng, fake):

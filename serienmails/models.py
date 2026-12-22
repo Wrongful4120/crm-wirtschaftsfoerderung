@@ -8,6 +8,8 @@ from django.urls import reverse
 
 from adressen.models import Person, Unternehmen, Verteiler
 
+from .zielgruppe import ADRESSATEN
+
 PLATZHALTER = [
     ("{{briefanrede}}", "Sehr geehrte Frau Muster / Sehr geehrter Herr Muster"),
     ("{{vorname}}", "Vorname"),
@@ -25,11 +27,23 @@ class Serienmail(models.Model):
     titel = models.CharField(
         "Interner Titel", max_length=150, help_text="Nur intern sichtbar, z. B. „Newsletter Januar“"
     )
-    verteiler = models.ForeignKey(Verteiler, on_delete=models.PROTECT, related_name="serienmails")
+    verteiler = models.ForeignKey(
+        Verteiler, null=True, blank=True, on_delete=models.PROTECT, related_name="serienmails",
+        help_text="Nur noch bei älteren Serienmails; neue setzen ihre Zielgruppe aus Bausteinen zusammen.",
+    )
+    zielgruppe = models.JSONField(default=dict, blank=True, help_text="Bausteine der Zielgruppe (plus/minus)")
+    adressat = models.CharField(
+        "Wer bekommt die Mail?", max_length=40, default="hauptkontakt_sonst_unternehmen",
+        choices=[(k, n) for k, n, _ in ADRESSATEN],
+    )
+    funktion_enthaelt = models.CharField(
+        "Nur Personen mit Funktion", max_length=120, blank=True, help_text="Optional, z. B. „Geschäftsführung“"
+    )
     absender_name = models.CharField(max_length=120, default="Wirtschaftsförderung")
     absender_email = models.EmailField(default="info@wirtschaftsfoerderung.example")
-    betreff = models.CharField(max_length=200)
+    betreff = models.CharField(max_length=200, blank=True)
     text = models.TextField(
+        blank=True,
         help_text="Platzhalter wie {{briefanrede}} werden für jede Person ersetzt. "
         "Der Abmeldelink wird automatisch angehängt."
     )
@@ -53,6 +67,16 @@ class Serienmail(models.Model):
 
     def get_absolute_url(self):
         return reverse("serienmails:detail", args=[self.pk])
+
+    @property
+    def zielgruppe_kurz(self):
+        """Kurzbeschreibung für Listen, z. B. „Tag Digitalisierung, ohne Musterbau GmbH“."""
+        teile = []
+        for b in (self.zielgruppe or {}).get("bausteine", []):
+            teile.append(("ohne " if b.get("modus") == "minus" else "") + str(b.get("text") or b.get("wert")))
+        if not teile and self.verteiler_id:
+            teile.append(str(self.verteiler))
+        return ", ".join(teile) or "–"
 
     @property
     def ist_entwurf(self):

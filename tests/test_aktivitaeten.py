@@ -83,7 +83,7 @@ class AktivitaetTests(Basis):
         self.assertContains(antwort, "Bauerfeind")
         self.assertContains(antwort, u.get_absolute_url())
         zuordnung = c.get("/unternehmen/vorschlaege/", {"q": "Bauer", "ziel": "zuordnung"})
-        self.assertContains(zuordnung, f"zuordnen({u.pk}")
+        self.assertContains(zuordnung, f"beteiligtWaehlen({u.pk}")
 
     def test_personen_auswahl(self):
         u = Unternehmen.objects.filter(zuordnungen__isnull=False).first()

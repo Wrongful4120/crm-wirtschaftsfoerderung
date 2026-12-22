@@ -72,7 +72,6 @@ class KontaktFormular(forms.ModelForm):
             "ort",
             "beteiligte",
             "wiedervorlage",
-            "vertraulich",
         ]
         widgets = {
             "zeitpunkt": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
@@ -81,7 +80,7 @@ class KontaktFormular(forms.ModelForm):
             "ergebnis": forms.Textarea(attrs={"rows": 3}),
         }
 
-    def __init__(self, *args, unternehmen=None, frei=False, **kwargs):
+    def __init__(self, *args, frei=True, **kwargs):
         super().__init__(*args, **kwargs)
         aktuell = self.instance.art if self.instance.pk else None
         self.fields["art"] = forms.ChoiceField(choices=art_auswahl(aktuell=aktuell), label="Art")
@@ -91,22 +90,14 @@ class KontaktFormular(forms.ModelForm):
             for k, n in self.fields["art"].choices
         ]
         self.frei = frei
-        self.fields["notiz"].label = "Was wurde besprochen?"
-        self.fields["notiz"].widget.attrs["placeholder"] = (
-            "z. B. Anliegen des Unternehmens, Pläne, Probleme, was wir zugesagt haben …"
-        )
+        self.fields["betreff"].label = "Titel"
+        self.fields["betreff"].widget.attrs["placeholder"] = "Überschrift, z. B. „Nachfolge und Erweiterung besprochen“"
+        self.fields["notiz"].label = "Inhalt"
+        self.fields["notiz"].widget.attrs["placeholder"] = "Notizen, Gesprächsinhalt oder Mailtext …"
         self.fields["ergebnis"].widget.attrs["placeholder"] = "z. B. Infos zu Förderprogramm schicken, Termin vereinbaren …"
-        self.fields["betreff"].widget.attrs["placeholder"] = "Kurz: worum ging es?"
-        if frei:
-            # Zuordnung erfolgt im Seitenbereich „Zuordnung“; jede Person ist erlaubt.
-            self.fields["personen"].queryset = Person.objects.all()
-        elif unternehmen is not None:
-            self.fields["personen"].queryset = Person.objects.filter(zuordnungen__unternehmen=unternehmen).distinct()
-            self.fields["personen"].help_text = "Ansprechpartner dieses Unternehmens"
-        else:
-            self.fields["personen"].widget.attrs["size"] = 8
-        if not frei:
-            self.fields["personen"].widget = forms.CheckboxSelectMultiple(choices=self.fields["personen"].choices)
+        # Teilnehmende werden rechts im Bereich „Beteiligt“ gewählt (beliebige Personen, auch aus mehreren Firmen)
+        self.fields["personen"].queryset = Person.objects.all()
+        self.fields["personen"].widget = forms.MultipleHiddenInput()
         self.fields["themen"].queryset = Thema.objects.filter(aktiv=True)
         self.fields["themen"].widget = forms.CheckboxSelectMultiple(choices=self.fields["themen"].choices)
         self.fields["beteiligte"].queryset = get_user_model().objects.filter(is_active=True)
@@ -160,8 +151,6 @@ class KontaktFormular(forms.ModelForm):
         an = self.cleaned_data.get("aufgabe_an")
         if not an:
             return None
-        if kontakt.vertraulich:
-            kontakt.beteiligte.add(an)  # damit die Person den Inhalt sehen darf
         return Aufgabe.objects.create(
             titel=self.cleaned_data["aufgabe_titel"],
             faellig_am=self.cleaned_data.get("aufgabe_faellig"),

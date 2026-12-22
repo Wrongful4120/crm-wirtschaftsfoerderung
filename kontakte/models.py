@@ -127,6 +127,8 @@ class Kontakt(models.Model):
         (NOTIZ, "Notiz"),
         (SERIENMAIL, "Serienmail"),
     ]
+    # Aktionen, die gleichzeitig an viele Unternehmen gehen (getrennt von direkten Aktivitäten)
+    BREITENAKTIONEN = {SERIENMAIL}
     SYMBOLE = {
         TELEFONAT: "☎",
         BESUCH: "🏭",
@@ -143,10 +145,17 @@ class Kontakt(models.Model):
     unternehmen = models.ForeignKey(
         Unternehmen, null=True, blank=True, on_delete=models.CASCADE, related_name="kontakte"
     )
-    personen = models.ManyToManyField(
-        Person, blank=True, related_name="kontakte", verbose_name="Gesprächspartner"
+    firmen = models.ManyToManyField(
+        Unternehmen,
+        blank=True,
+        related_name="aktivitaeten",
+        verbose_name="Beteiligte Unternehmen",
+        help_text="Alle Unternehmen, bei denen die Aktivität erscheint (das erste steht zusätzlich in „unternehmen“).",
     )
-    betreff = models.CharField(max_length=200)
+    personen = models.ManyToManyField(
+        Person, blank=True, related_name="kontakte", verbose_name="Teilnehmende"
+    )
+    betreff = models.CharField("Titel", max_length=200)
     notiz = models.TextField("Gesprächsnotiz", blank=True)
     ergebnis = models.TextField("Ergebnis / nächste Schritte", blank=True)
     themen = models.ManyToManyField(Thema, blank=True, related_name="kontakte")
@@ -164,10 +173,6 @@ class Kontakt(models.Model):
         null=True, blank=True, help_text="Erinnerung, wann das Thema wieder aufgegriffen werden soll"
     )
     wiedervorlage_erledigt = models.BooleanField(default=False)
-    vertraulich = models.BooleanField(
-        default=False,
-        help_text="Notiz und Ergebnis sehen nur die erfassende Person, Beteiligte und die Administration.",
-    )
     serienmail = models.ForeignKey(
         "serienmails.Serienmail", null=True, blank=True, on_delete=models.SET_NULL, related_name="kontakte"
     )
@@ -188,6 +193,11 @@ class Kontakt(models.Model):
     def get_absolute_url(self):
         return reverse("kontakte:detail", args=[self.pk])
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.unternehmen_id:
+            self.firmen.add(self.unternehmen_id)
+
     def get_art_display(self):
         a = arten_dict().get(self.art)
         return a.name if a else dict(self.ARTEN).get(self.art, self.art)
@@ -199,7 +209,7 @@ class Kontakt(models.Model):
 
     @property
     def ist_zugeordnet(self):
-        return self.unternehmen_id is not None or self.personen.exists()
+        return self.unternehmen_id is not None or self.firmen.exists() or self.personen.exists()
 
     def zusatzwerte(self):
         """[(Bezeichnung, Wert)] der eigenen Felder, in der eingestellten Reihenfolge."""
@@ -217,12 +227,16 @@ class Kontakt(models.Model):
             ergebnis.append((f.bezeichnung, wert))
         return ergebnis
 
-    def darf_inhalt_sehen(self, user, admin=False):
-        if not self.vertraulich or admin:
-            return True
-        if self.erfasst_von_id == user.pk:
-            return True
-        return self.beteiligte.filter(pk=user.pk).exists()
+    @property
+    def ist_breitenaktion(self):
+        return self.art in self.BREITENAKTIONEN
+
+    def firmen_setzen(self, unternehmen_liste):
+        """Beteiligte Unternehmen setzen; das erste wird Hauptunternehmen."""
+        liste = [u for u in unternehmen_liste if u is not None]
+        self.unternehmen = liste[0] if liste else None
+        self.save(update_fields=["unternehmen"])
+        self.firmen.set(liste)
 
 
 class Aufgabe(models.Model):

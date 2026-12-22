@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 {% block titel %}{{ mail.titel }}{% endblock %}
 {% block inhalt %}
+{% if mail.ist_entwurf %}{% include "serienmails/_schritte.html" %}{% endif %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <a class="btn btn-sm btn-outline-secondary" href="{% url 'serienmails:liste' %}">‹ Serienmails</a>
-  <h1 class="h4 mb-0">{{ mail.titel }}</h1>
-  {% if mail.ist_entwurf %}<span class="badge text-bg-secondary">Entwurf</span>{% else %}<span class="badge text-bg-success">versendet am {{ mail.versendet_am|date:"d.m.Y H:i" }}</span>{% endif %}
+  {% if not mail.ist_entwurf %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'serienmails:liste' %}">‹ Serienmails</a>
+  <h1 class="h4 mb-0">{{ mail.betreff|default:mail.titel }}</h1>
+  <span class="badge text-bg-success">versendet am {{ mail.versendet_am|date:"d.m.Y H:i" }}</span>{% else %}<span class="badge text-bg-secondary">Entwurf</span>{% endif %}
   <div class="ms-auto d-flex gap-2">
     <a class="btn btn-sm btn-outline-secondary" href="{{ mailpit_url }}" target="_blank" rel="noopener">Testpostfach öffnen</a>
     <form method="post" action="{% url 'serienmails:kopieren' mail.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Kopie anlegen</button></form>
-    {% if mail.ist_entwurf %}<a class="btn btn-sm btn-outline-primary" href="{% url 'serienmails:bearbeiten' mail.pk %}">Bearbeiten</a>
-    <form method="post" action="{% url 'serienmails:loeschen' mail.pk %}" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Löschen</button></form>{% endif %}
+    {% if mail.ist_entwurf %}<form method="post" action="{% url 'serienmails:loeschen' mail.pk %}" onsubmit="return confirm('Entwurf löschen?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Löschen</button></form>{% endif %}
   </div>
 </div>
-
 <div class="row g-3">
 <div class="col-lg-8">
   {% if mail.ist_entwurf %}
@@ -24,13 +23,14 @@
     <div>{{ v.text|linebreaksbr }}</div>
     <hr class="my-2"><div class="small text-muted">Sie erhalten diese Nachricht von {{ mail.absender_name }}. Vom Verteiler abmelden</div>
   </div>
-  {% empty %}<div class="alert alert-warning">Der Verteiler hat keine Empfänger.</div>{% endfor %}
+  {% empty %}<div class="alert alert-warning">Die Zielgruppe hat noch keine Empfänger. <a href="{% url 'serienmails:zielgruppe' mail.pk %}">Zielgruppe zusammenstellen</a></div>{% endfor %}
+  {% if inhalt_fehlt %}<div class="alert alert-warning">Betreff oder Text fehlen noch. <a href="{% url 'serienmails:inhalt' mail.pk %}">Inhalt schreiben</a></div>{% endif %}
   {% else %}
   <h2 class="h6">Versandprotokoll</h2>
   <div class="karte p-0"><table class="table table-sm mb-0">
     <thead class="table-light"><tr><th class="ps-3">Empfänger</th><th>Unternehmen</th><th>Status</th><th>Abgemeldet</th></tr></thead>
     <tbody>{% for e in empfaenge %}<tr>
-      <td class="ps-3">{% if e.person %}<a href="{{ e.person.get_absolute_url }}">{{ e.person.voller_name }}</a>{% endif %} <span class="small text-muted">{{ e.email }}</span></td>
+      <td class="ps-3">{% if e.person %}<a href="{{ e.person.get_absolute_url }}">{{ e.person.voller_name }}</a>{% else %}🏢 allgemeine Adresse{% endif %} <span class="small text-muted">{{ e.email }}</span></td>
       <td>{{ e.unternehmen|default:"–" }}</td>
       <td><span class="badge {% if e.status == 'gesendet' %}text-bg-success{% elif e.status == 'fehler' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{{ e.get_status_display }}</span>{% if e.hinweis %} <span class="small text-muted">{{ e.hinweis }}</span>{% endif %}</td>
       <td>{% if e.abgemeldet_am %}{{ e.abgemeldet_am|date:"d.m.Y" }}{% else %}–{% endif %}</td>
@@ -42,7 +42,9 @@
 <aside class="col-lg-4">
   <div class="karte mb-3">
     <dl class="small mb-0">
-      <dt>Verteiler</dt><dd><a href="{{ mail.verteiler.get_absolute_url }}">{{ mail.verteiler }}</a></dd>
+      <dt>Zielgruppe</dt><dd>{% for b in bausteine %}<div>{% if b.modus == 'minus' %}<span class="text-danger">ohne</span> {% endif %}<i class="bi {{ b.symbol }}"></i> {{ b.text }}</div>{% empty %}–{% endfor %}</dd>
+      <dt>Wer bekommt die Mail?</dt><dd>{{ mail.get_adressat_display }}{% if mail.funktion_enthaelt %}, nur Funktion „{{ mail.funktion_enthaelt }}“{% endif %}</dd>
+      <dt>Interner Titel</dt><dd>{{ mail.titel }}</dd>
       <dt>Betreff</dt><dd>{{ mail.betreff }}</dd>
       <dt>Erstellt</dt><dd>{{ mail.erstellt_am|date:"d.m.Y H:i" }}, {{ mail.erstellt_von.get_full_name|default:mail.erstellt_von }}</dd>
       {% if not mail.ist_entwurf %}<dt>Ergebnis</dt><dd>{{ zaehler.gesendet }} gesendet{% if zaehler.uebersprungen %}, {{ zaehler.uebersprungen }} übersprungen{% endif %}{% if zaehler.fehler %}, {{ zaehler.fehler }} Fehler{% endif %}; {{ abmeldungen }} Abmeldungen</dd>{% endif %}
@@ -58,11 +60,11 @@
   </div>
   <div class="karte">
     <strong>2. Versenden</strong>
-    <p class="small mt-2 mb-2"><strong>{{ anzahl }}</strong> Empfänger.{% if ausgeschlossen %} {{ ausgeschlossen|length }} ausgeschlossen (abgemeldet oder ohne Mail).{% endif %}</p>
+    <p class="small mt-2 mb-2"><strong>{{ anzahl }}</strong> Empfänger.{% if ausgeschlossen %} {{ ausgeschlossen|length }} nicht dabei (abgemeldet, ohne Mail oder ohne passenden Kontakt).{% endif %}</p>
     {% if nicht_erlaubt %}<p class="small text-danger">{{ nicht_erlaubt|length }} Adressen enden nicht auf .example und werden im Prototyp übersprungen.</p>{% endif %}
     {% if darf_versenden %}
     <form method="post" action="{% url 'serienmails:versenden' mail.pk %}" onsubmit="return confirm('Serienmail jetzt an {{ anzahl }} Empfänger versenden? Im Prototyp landen alle Mails im Testpostfach.')">{% csrf_token %}
-      <button class="btn btn-primary w-100" {% if not anzahl %}disabled{% endif %}>An {{ anzahl }} Empfänger versenden</button>
+      <button class="btn btn-primary w-100" {% if not anzahl or inhalt_fehlt %}disabled{% endif %}>An {{ anzahl }} Empfänger versenden</button>
     </form>
     <p class="small text-muted mt-2 mb-0">Prototyp: Alle Mails landen im lokalen Testpostfach, nichts geht wirklich raus. Jeder Versand wird bei den Aktivitäten jedes angeschriebenen Unternehmens vermerkt.</p>
     {% else %}<p class="small text-muted mb-0">Deine Rolle darf Serienmails vorbereiten, aber nicht versenden.</p>{% endif %}

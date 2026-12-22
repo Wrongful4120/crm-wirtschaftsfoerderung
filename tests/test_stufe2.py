@@ -46,15 +46,27 @@ class KontaktTests(Basis):
         zeitstrahl = c.get(f"/kontakte/zeitstrahl/?unternehmen={u.pk}")
         self.assertContains(zeitstrahl, "Braucht 1.500")
 
-    def test_vertraulich_nur_fuer_erfasser(self):
-        u = Unternehmen.objects.first()
-        Kontakt.objects.create(
-            art="telefonat", zeitpunkt=timezone.now(), unternehmen=u, betreff="Vertraulich",
-            notiz="Insolvenzgefahr", vertraulich=True, erfasst_von=self.bp,
-        )
-        self.assertNotContains(self.client_fuer(self.assistenz).get(f"/kontakte/zeitstrahl/?unternehmen={u.pk}"), "Insolvenzgefahr")
-        self.assertContains(self.client_fuer(self.bp).get(f"/kontakte/zeitstrahl/?unternehmen={u.pk}"), "Insolvenzgefahr")
-        self.assertContains(self.client_fuer(self.admin).get(f"/kontakte/zeitstrahl/?unternehmen={u.pk}"), "Insolvenzgefahr")
+    def test_mehrere_firmen_und_teilnehmende(self):
+        u1, u2 = Unternehmen.objects.filter(zuordnungen__isnull=False).distinct()[:2]
+        p1 = u1.zuordnungen.first().person
+        p2 = u2.zuordnungen.first().person
+        c = self.client_fuer(self.bp)
+        c.post("/kontakte/neu/", {
+            "art": "termin", "zeitpunkt": "2026-12-01T10:00", "betreff": "Runder Tisch Gewerbegebiet",
+            "beteiligt_formular": "1", "unternehmen": [u1.pk, u2.pk], "personen": [p1.pk, p2.pk],
+        })
+        k = Kontakt.objects.get(betreff="Runder Tisch Gewerbegebiet")
+        self.assertEqual(k.unternehmen, u1)
+        self.assertEqual(set(k.firmen.all()), {u1, u2})
+        self.assertEqual(set(k.personen.all()), {p1, p2})
+        # erscheint bei beiden Unternehmen
+        for u in (u1, u2):
+            self.assertContains(c.get(f"/kontakte/zeitstrahl/?unternehmen={u.pk}"), "Runder Tisch Gewerbegebiet")
+
+    def test_kein_vertraulich_mehr(self):
+        antwort = self.client_fuer(self.bp).get("/kontakte/neu/")
+        self.assertNotContains(antwort, "ertraulich")
+        self.assertContains(antwort, "Titel *")
 
     def test_nur_erfasser_darf_bearbeiten(self):
         k = Kontakt.objects.filter(erfasst_von=self.bp).first()
@@ -176,8 +188,13 @@ class SerienmailTests(Basis):
     def test_seiten_laden(self):
         m = self.neue_mail()
         c = self.client_fuer(self.admin)
-        for url in ["/serienmails/", "/serienmails/neu/", f"/serienmails/{m.pk}/", f"/serienmails/{m.pk}/bearbeiten/"]:
+        for url in ["/serienmails/", f"/serienmails/{m.pk}/", f"/serienmails/{m.pk}/zielgruppe/",
+                    f"/serienmails/{m.pk}/empfaenger/", f"/serienmails/{m.pk}/inhalt/"]:
             self.assertEqual(c.get(url).status_code, 200, url)
+        # „Neue Serienmail“ startet den Assistenten mit einem Entwurf
+        antwort = c.get("/serienmails/neu/")
+        neu = Serienmail.objects.latest("pk")
+        self.assertRedirects(antwort, f"/serienmails/{neu.pk}/zielgruppe/")
 
 
 class KontaktUebersichtTests(Basis):
@@ -199,7 +216,7 @@ class KontaktUebersichtTests(Basis):
 
     def test_uebersicht_auf_unternehmensseite(self):
         antwort = self.client_fuer(self.bp).get(self.u.get_absolute_url())
-        self.assertContains(antwort, "Letzte persönliche Aktivität")
+        self.assertContains(antwort, "Letzte direkte Aktivität")
         self.assertContains(antwort, "vor über einem Jahr")
         self.assertContains(antwort, "data-panel-titel=\"Aktivität für")
         self.assertContains(antwort, "Letzte Serienmail")
@@ -216,10 +233,10 @@ class KontaktUebersichtTests(Basis):
     def test_schnellerfassung_vorausgewaehlt(self):
         # Seitenpanel: nur das Formular, ohne Seitenrahmen, Art und Unternehmen vorausgewählt
         antwort = self.client_fuer(self.bp).get(f"/kontakte/neu/?unternehmen={self.u.pk}&art=besuch&panel=1")
-        self.assertContains(antwort, "Was wurde besprochen?")
+        self.assertContains(antwort, "Titel *")
         self.assertNotContains(antwort, "seitenleiste")
         self.assertEqual(antwort.context["form"].initial["art"], "besuch")
-        self.assertEqual(antwort.context["unternehmen"], self.u)
+        self.assertEqual(antwort.context["beteiligt"]["firmen"], [self.u])
         # Firmenseite mit ?erfassen= öffnet das Panel automatisch
         seite = self.client_fuer(self.bp).get(f"{self.u.get_absolute_url()}?erfassen=besuch")
         self.assertContains(seite, "panelOeffnen(")

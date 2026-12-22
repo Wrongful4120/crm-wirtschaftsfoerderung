@@ -89,15 +89,15 @@ class MailImportTests(Basis):
         self.assertEqual(form.initial["art"], "mail_ein")
         self.assertEqual(form.initial["betreff"], "Anfrage Gewerbefläche")
         self.assertIn("2.000 m²", form.initial["notiz"])
-        self.assertEqual(antwort.context["unternehmen"], self.u)
-        self.assertEqual(antwort.context["gewaehlte_personen"], [self.p.pk])
+        self.assertEqual(antwort.context["beteiligt"]["firmen"], [self.u])
+        self.assertEqual(antwort.context["beteiligt"]["personen"], [self.p])
 
     def test_ausgehende_mail_unbekannte_adresse_domain(self):
         antwort = self.client_fuer(self.bp).post("/kontakte/mail-import/", {
             "datei": eml("bestandspflege@wirtschaftsfoerderung.example", "neu@hallenbau-muster.example"),
         })
         self.assertEqual(antwort.context["form"].initial["art"], "mail_aus")
-        self.assertEqual(antwort.context["unternehmen"], self.u)  # über die Domain erkannt
+        self.assertEqual(antwort.context["beteiligt"]["firmen"], [self.u])  # über die Domain erkannt
         self.assertContains(antwort, "als Person anlegen")
         self.assertContains(antwort, "email=neu%40hallenbau-muster.example")
 

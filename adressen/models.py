@@ -147,6 +147,11 @@ class Unternehmen(models.Model):
         WZKlasse, verbose_name="Weitere Branchen (WZ)", blank=True, related_name="unternehmen_neben"
     )
     tags = models.ManyToManyField(Tag, blank=True, related_name="unternehmen")
+    serienmail_abgemeldet = models.BooleanField(
+        "Allgemeine E-Mail von Serienmails abgemeldet",
+        default=False,
+        help_text="Dann geht an die allgemeine Adresse des Unternehmens keine Serienmail mehr.",
+    )
     oeffentlich_sichtbar = models.BooleanField(
         "Auf öffentlicher Karte zeigen",
         default=False,

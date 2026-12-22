@@ -16,13 +16,10 @@
 </div>
 {% endfor %}
 <div class="row">
-  <div class="col-md-8 mb-3"><label class="form-label fw-semibold small">Betreff *</label>{{ form.betreff }}{% for e in form.betreff.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+  <div class="col-md-8 mb-3"><label class="form-label fw-semibold small">Titel *</label>{{ form.betreff }}{% for e in form.betreff.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
   <div class="col-md-4 mb-3"><label class="form-label fw-semibold small">Datum und Uhrzeit *</label>{{ form.zeitpunkt }}{% for e in form.zeitpunkt.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
 </div>
-{% if not form.frei and form.personen.field.queryset.exists %}
-<div class="mb-3"><label class="form-label fw-semibold small">Mit wem?</label><div class="border rounded p-2 bg-white">{% for c in form.personen %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div></div>
-{% endif %}
-<div class="mb-3"><label class="form-label fw-semibold">Was wurde besprochen?</label>{{ form.notiz }}</div>
+<div class="mb-3"><label class="form-label fw-semibold small">Inhalt</label>{{ form.notiz }}</div>
 <div class="mb-3"><label class="form-label fw-semibold small">Ergebnis / nächste Schritte</label>{{ form.ergebnis }}</div>
 <div class="border rounded p-2 mb-3" style="background:#f3f8ff">
   <div class="fw-semibold small mb-2">📌 Aufgabe an eine Kollegin oder einen Kollegen geben (optional)</div>
@@ -36,14 +33,13 @@
 <div class="mb-3"><label class="form-label fw-semibold small">Themen</label><div class="border rounded p-2 bg-white">{% for c in form.themen %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}
   <div class="mt-2">{{ form.neue_themen }}</div></div></div>
 <details class="mb-3" {% if ausfuehrlich %}open{% endif %}>
-  <summary class="small text-primary">Weitere Angaben: Dauer, Ort, Wiedervorlage, Kollegen, vertraulich</summary>
+  <summary class="small text-primary">Weitere Angaben: Dauer, Ort, Wiedervorlage, Kolleginnen und Kollegen</summary>
   <div class="row mt-2">
     <div class="col-md-3 mb-3 feld-dauer"><label class="form-label fw-semibold small">Dauer (Min.)</label>{{ form.dauer_minuten }}</div>
     <div class="col-md-5 mb-3 feld-ort"><label class="form-label fw-semibold small">Ort</label>{{ form.ort }}</div>
     <div class="col-md-4 mb-3"><label class="form-label fw-semibold small">Wiedervorlage am</label>{{ form.wiedervorlage }}</div>
   </div>
   <div class="mb-3"><label class="form-label fw-semibold small">Beteiligte Kolleginnen und Kollegen</label><div class="border rounded p-2 bg-white">{% for c in form.beteiligte %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div></div>
-  <div class="form-check">{{ form.vertraulich }} <label class="form-check-label" for="{{ form.vertraulich.id_for_label }}">Vertraulich</label><div class="form-text">{{ form.vertraulich.help_text }}</div></div>
 </details>
 <script>
   // Felder je nach Aktivitätsart ein- oder ausblenden (in den Einstellungen festgelegt)

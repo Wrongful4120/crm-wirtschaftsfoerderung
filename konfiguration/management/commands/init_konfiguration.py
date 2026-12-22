@@ -39,6 +39,7 @@ SYSTEMFELDER = [
     ("unternehmen", "gruendungsjahr", "Gründungsjahr", "zahl", "stammdaten", False),
     ("unternehmen", "beschreibung", "Beschreibung", "langtext", "stammdaten", False),
     ("unternehmen", "datenquelle", "Datenquelle", "text", "stammdaten", False),
+    ("unternehmen", "serienmail_abgemeldet", "Allgemeine E-Mail von Serienmails abgemeldet", "janein", "stammdaten", False),
     ("unternehmen", "oeffentlich_sichtbar", "Auf öffentlicher Karte zeigen", "janein", "stammdaten", False),
     ("unternehmen", "wz_haupt", "Branche (WZ, Hauptcode)", "auswahl", "kennzahlen", False),
     ("unternehmen", "wz_neben", "Weitere Branchen (WZ)", "mehrfachauswahl", "kennzahlen", False),

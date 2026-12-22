@@ -39,8 +39,8 @@ class BytesIO_text:
 class RechteTests(Basis):
     def test_admin_sieht_alles(self):
         r = Rechte(self.admin, "unternehmen")
-        self.assertIn("interne_einschaetzung", r.lesbare_schluessel())
-        self.assertIn("weitere", [x.reiter.schluessel for x in r.reiter()])
+        self.assertIn("umsatzklasse", r.lesbare_schluessel())
+        self.assertIn("verlauf", [x.reiter.schluessel for x in r.reiter()])
 
     def test_assistenz_sieht_weniger(self):
         r = Rechte(self.assistenz, "unternehmen")
@@ -95,13 +95,27 @@ class FilterTests(Basis):
         erwartet = Unternehmen.objects.filter(beschaeftigte__gte=10, wz_haupt__pfad__startswith="C/").count()
         self.assertEqual(self.liste("ma_min=10&wz=C"), erwartet)
 
+    def _testfeld(self, schluessel, typ):
+        """Eigenes Merkmal im Reiter „Weitere Angaben“ (für die Assistenz unsichtbar)."""
+        FeldDefinition.objects.create(
+            objekt="unternehmen", schluessel=schluessel, bezeichnung=schluessel, feldtyp=typ,
+            reiter=Reiter.objects.get(objekt="unternehmen", schluessel="weitere"), filterbar=True,
+        )
+        for i, u in enumerate(Unternehmen.objects.order_by("pk")[:12]):
+            u.zusatzfelder = {**u.zusatzfelder, schluessel: (i % 3 == 0) if typ == FeldDefinition.JANEIN else i * 200}
+            u.save()
+
     def test_filter_zusatzfeld_ja_nein(self):
-        erwartet = sum(1 for u in Unternehmen.objects.all() if u.zusatzfelder.get("ausbildungsbetrieb") is True)
-        self.assertEqual(self.liste("zf_ausbildungsbetrieb=ja"), erwartet)
+        self._testfeld("testfeld_jn", FeldDefinition.JANEIN)
+        self.assertEqual(self.liste("zf_testfeld_jn=ja"), 4)
 
     def test_filter_zusatzfeld_zahl(self):
-        erwartet = sum(1 for u in Unternehmen.objects.all() if u.zusatzfelder.get("flaechenbedarf_m2", 0) >= 1000)
-        self.assertEqual(self.liste("zf_flaechenbedarf_m2_min=1000"), erwartet)
+        self._testfeld("testfeld_zahl", FeldDefinition.ZAHL)
+        self.assertEqual(self.liste("zf_testfeld_zahl_min=1000"), 7)
+
+    def test_feste_merkmale_entfernt(self):
+        schluessel = set(FeldDefinition.objects.filter(objekt="unternehmen").values_list("schluessel", flat=True))
+        self.assertFalse(schluessel & {"ausbildungsbetrieb", "exportorientiert", "flaechenbedarf_m2", "foerderthemen", "interne_einschaetzung"})
 
     def test_filter_tags_alle(self):
         t1, t2 = Tag.objects.all()[:2]
@@ -113,8 +127,9 @@ class FilterTests(Basis):
         )
 
     def test_assistenz_kann_nicht_nach_verborgenem_zusatzfeld_filtern(self):
+        self._testfeld("testfeld_jn", FeldDefinition.JANEIN)
         alle = Unternehmen.objects.count()
-        self.assertEqual(self.liste("zf_exportorientiert=ja", self.assistenz), alle)
+        self.assertEqual(self.liste("zf_testfeld_jn=ja", self.assistenz), alle)
 
     def test_export(self):
         antwort = self.client_fuer(self.admin).get("/unternehmen/export/?wz=C")
@@ -129,15 +144,18 @@ class ErfassungTests(Basis):
             "name": "Neue Testfirma GmbH",
             "status": "aktiv",
             "beschaeftigte": "12",
-            "zf__ausbildungsbetrieb": "true",
             "zf__umsatzklasse": "2 bis 10 Mio. €",
+            "neue_tags": "Wasserstoff, Digitalisierung",
             "adresse-plz": "00101",
             "adresse-ort": "Musterstadt",
         }
         antwort = c.post("/unternehmen/neu/", daten)
         u = Unternehmen.objects.get(name="Neue Testfirma GmbH")
         self.assertRedirects(antwort, u.get_absolute_url())
-        self.assertEqual(u.zusatzfelder["ausbildungsbetrieb"], True)
+        self.assertEqual(u.zusatzfelder["umsatzklasse"], "2 bis 10 Mio. €")
+        # Neuer Tag wird angelegt, bestehender wiederverwendet
+        self.assertEqual(sorted(t.name for t in u.tags.all()), ["Digitalisierung", "Wasserstoff"])
+        self.assertEqual(Tag.objects.filter(name="Digitalisierung").count(), 1)
         self.assertEqual(u.groessenklasse, "klein")
         self.assertEqual(u.standorte.get().ort, "Musterstadt")
 

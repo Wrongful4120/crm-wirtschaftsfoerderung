@@ -2,7 +2,7 @@
 {# Kennzahlen oben auf Unternehmens- und Personenseiten #}
 <div class="kacheln">
   <div class="kachel">
-    <div class="titel">Letzte persönliche Aktivität</div>
+    <div class="titel">Letzte direkte Aktivität</div>
     {% if ku.letzter_persoenlich %}
       <a class="wert d-block text-body" href="{{ ku.letzter_persoenlich.get_absolute_url }}">{{ ku.letzter_persoenlich.symbol }} {{ ku.letzter_persoenlich.zeitpunkt|date:"d.m.Y" }}</a>
       <div class="klein">{{ ku.letzter_persoenlich.get_art_display }} · {{ ku.letzter_persoenlich.erfasst_von|benutzername }}</div>
@@ -18,8 +18,8 @@
   </div>
   <div class="kachel">
     <div class="titel">Bisher</div>
-    <div class="wert">{{ ku.anzahl_persoenlich }} <span class="klein">persönliche Aktivitäten</span></div>
-    <div class="klein">{{ ku.anzahl_masse }} Serienmails</div>
+    <div class="wert">{{ ku.anzahl_persoenlich }} <span class="klein">direkte Aktivitäten</span></div>
+    <div class="klein">{{ ku.anzahl_masse }} Breitenaktionen (Serienmails)</div>
   </div>
   <div class="kachel">
     <div class="titel">Offen</div>

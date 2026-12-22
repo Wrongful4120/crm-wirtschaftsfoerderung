@@ -123,12 +123,19 @@ class Command(BaseCommand):
                 ergebnis=ergebnis,
                 ort=(u.hauptstandort.einzeilig if u.hauptstandort else "") if art == Kontakt.BESUCH else "",
                 erfasst_von=wer,
-                vertraulich=rng.random() < 0.05,
             )
             k.themen.add(themen[thema_name])
             personen = list(u.personen.all())
             if personen and art != Kontakt.NOTIZ:
                 k.personen.add(personen[0])
+            if art in (Kontakt.BESUCH, Kontakt.TERMIN) and rng.random() < 0.2:
+                # Termin mit mehreren Firmen, z. B. Nachbarn im Gewerbegebiet
+                andere = rng.choice(betreut)
+                if andere != u:
+                    k.firmen.add(andere)
+                    weitere = list(andere.personen.all()[:1])
+                    if weitere:
+                        k.personen.add(*weitere)
             if art == Kontakt.BESUCH and rng.random() < 0.4:
                 k.beteiligte.add(rng.choice(mitarbeitende))
 
@@ -147,7 +154,8 @@ class Command(BaseCommand):
         if kmu:
             Serienmail.objects.create(
                 titel="Newsletter Fördermittel Januar 2027",
-                verteiler=kmu,
+                zielgruppe={"bausteine": [{"modus": "plus", "typ": "verteiler", "wert": kmu.pk, "text": kmu.name}]},
+                adressat="hauptkontakt_sonst_unternehmen",
                 betreff="Neue Förderprogramme für {{unternehmen}}",
                 text=(
                     "{{briefanrede}},\n\n"
@@ -162,7 +170,8 @@ class Command(BaseCommand):
         if netzwerk:
             Serienmail.objects.create(
                 titel="Einladung Netzwerktreffen Industrie 4.0",
-                verteiler=netzwerk,
+                zielgruppe={"bausteine": [{"modus": "plus", "typ": "verteiler", "wert": netzwerk.pk, "text": netzwerk.name}]},
+                adressat="alle",
                 betreff="Einladung: Netzwerktreffen Industrie 4.0 am 18. Februar",
                 text=(
                     "{{briefanrede}},\n\n"

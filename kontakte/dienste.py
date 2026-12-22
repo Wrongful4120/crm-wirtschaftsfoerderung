@@ -7,8 +7,8 @@ from .models import Kontakt
 
 def uebersicht(kontakte):
     """kontakte: QuerySet aller Kontakte eines Unternehmens oder einer Person."""
-    persoenlich = kontakte.exclude(art=Kontakt.SERIENMAIL).select_related("erfasst_von").order_by("-zeitpunkt")
-    masse = kontakte.filter(art=Kontakt.SERIENMAIL).select_related("serienmail").order_by("-zeitpunkt")
+    persoenlich = kontakte.exclude(art__in=Kontakt.BREITENAKTIONEN).select_related("erfasst_von").order_by("-zeitpunkt")
+    masse = kontakte.filter(art__in=Kontakt.BREITENAKTIONEN).select_related("serienmail").order_by("-zeitpunkt")
     letzter = persoenlich.first()
     return {
         "letzter_persoenlich": letzter,
