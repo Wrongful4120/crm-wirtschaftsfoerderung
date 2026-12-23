@@ -2,70 +2,67 @@
 {% block titel %}Serienmail: Zielgruppe{% endblock %}
 {% block inhalt %}
 {% include "serienmails/_schritte.html" %}
+<form method="post" id="zg-form">{% csrf_token %}
 <div class="row g-3">
 <div class="col-lg-8">
   <div class="karte mb-3">
-    <h2 class="h6 mb-1">An wen soll die Serienmail gehen?</h2>
-    <p class="small text-muted">Setze die Zielgruppe aus Bausteinen zusammen. Alles, was du hinzufügst, wird zusammengezählt. Was du ausschließt, fällt wieder heraus. Tipp: Für genaue Filter (Branche, Größe, Ort …) filterst du in der <a href="{% url 'adressen:unternehmen_liste' %}">Unternehmensliste</a> und klickst dort auf „Serienmail an …“.</p>
-
-    <div class="mb-2 fw-semibold small">Hinzufügen</div>
-    <div class="d-flex flex-wrap gap-2 mb-3">
-      {% for b in bausteine %}{% if b.modus != 'minus' %}
-      <form method="post" class="chip">{% csrf_token %}<i class="bi {{ b.symbol }}"></i> <span class="text-muted">{{ b.typ_name }}:</span> {{ b.text }}<button name="entfernen" value="{{ forloop.counter0 }}" aria-label="entfernen">×</button></form>
-      {% endif %}{% endfor %}
-      {% if not bausteine %}<span class="small text-muted fst-italic">Noch nichts gewählt.</span>{% endif %}
-    </div>
-    <div class="mb-2 fw-semibold small">Ausschließen</div>
+    <div class="fw-semibold mb-2">Wen anschreiben?</div>
     <div class="d-flex flex-wrap gap-2">
-      {% for b in bausteine %}{% if b.modus == 'minus' %}
-      <form method="post" class="chip minus">{% csrf_token %}<i class="bi {{ b.symbol }}"></i> <span class="text-muted">{{ b.typ_name }}:</span> {{ b.text }}<button name="entfernen" value="{{ forloop.counter0 }}" aria-label="entfernen">×</button></form>
-      {% endif %}{% endfor %}
-      {% if not hat_minus %}<span class="small text-muted fst-italic">Noch nichts. Zum Beispiel Unternehmen mit Tag „Nachfolge“ oder ein bestimmtes Unternehmen.</span>{% endif %}
+      {% for key, name, erklaerung in adressaten %}
+      <input type="radio" class="btn-check" name="adressat" id="adr-{{ key }}" value="{{ key }}" {% if mail.adressat == key %}checked{% endif %} onchange="this.form.submit()">
+      <label class="btn btn-outline-primary btn-sm" for="adr-{{ key }}" title="{{ erklaerung }}">{{ name }}</label>
+      {% endfor %}
     </div>
   </div>
 
-  <form method="post" class="karte" id="baustein-form">{% csrf_token %}
-    <h2 class="h6">Baustein hinzufügen</h2>
-    <div class="btn-group mb-3" role="group">
-      <input type="radio" class="btn-check" name="modus" id="modus-plus" value="plus" checked><label class="btn btn-outline-primary btn-sm" for="modus-plus"><i class="bi bi-plus-lg"></i> hinzufügen</label>
-      <input type="radio" class="btn-check" name="modus" id="modus-minus" value="minus"><label class="btn btn-outline-danger btn-sm" for="modus-minus"><i class="bi bi-dash-lg"></i> ausschließen</label>
-    </div>
-    <div class="row g-2 align-items-end">
-      <div class="col-md-4">
-        <label class="form-label small fw-semibold">Was?</label>
-        <select class="form-select" name="typ" id="baustein-typ" onchange="bausteinTyp()">
-          {% for k, n in typen %}{% if k != 'wz' or darf_wz %}<option value="{{ k }}">{{ n }}</option>{% endif %}{% endfor %}
-        </select>
+  <div class="karte">
+    <div class="fw-semibold mb-2">Filter</div>
+    {% if mail.zielgruppe.liste %}
+    <div class="chip mb-3"><i class="bi bi-funnel"></i> Aus der Unternehmensliste: {{ mail.zielgruppe.liste_text }}<button name="liste_entfernen" value="1" aria-label="entfernen">×</button></div>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label small fw-semibold">Branche</label>{% include "adressen/_wz_auswahl.html" with feldname="wz" gewaehlt=gewaehlt_wz %}</div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Beschäftigte</label>
+        <div class="input-group input-group-sm mb-3"><input type="number" min="0" name="ma_min" value="{{ p.ma_min }}" class="form-control" placeholder="von"><span class="input-group-text">bis</span><input type="number" min="0" name="ma_max" value="{{ p.ma_max }}" class="form-control" placeholder="bis"></div>
+        <label class="form-label small fw-semibold">Ort</label>
+        <input type="text" name="ort" value="{{ p.ort }}" class="form-control form-control-sm mb-3" placeholder="z. B. Musterstadt">
+        <label class="form-label small fw-semibold">Verteiler <span class="text-muted fw-normal">(Kontakte)</span></label>
+        <select name="verteiler" multiple class="form-select form-select-sm" size="3">{% for v in verteiler %}<option value="{{ v.pk }}" {% if v.pk|stringformat:'s' in gewaehlt_verteiler %}selected{% endif %}>{{ v.name }}</option>{% endfor %}</select>
       </div>
-      <div class="col-md-5">
-        <label class="form-label small fw-semibold">Welche?</label>
-        <select class="form-select baustein-wert" name="wert_gespeichert" data-typ="gespeichert">{% for f in gespeicherte %}<option value="{{ f.pk }}">{{ f.name }}</option>{% empty %}<option value="">– keine gespeicherten Filter –</option>{% endfor %}</select>
-        <select class="form-select baustein-wert" name="wert_verteiler" data-typ="verteiler">{% for v in verteiler %}<option value="{{ v.pk }}">{{ v.name }}</option>{% empty %}<option value="">– keine Verteiler –</option>{% endfor %}</select>
-        <select class="form-select baustein-wert" name="wert_tag" data-typ="tag">{% for t in tags %}<option value="{{ t.pk }}">{% if t.gruppe %}{{ t.gruppe.name }}: {% endif %}{{ t.name }}</option>{% endfor %}</select>
-        <select class="form-select baustein-wert" name="wert_wz" data-typ="wz">{% for k in wz %}<option value="{{ k.code }}">{% if k.ebene == 'abteilung' %}&nbsp;&nbsp;&nbsp;{% endif %}{{ k.code }} {{ k.bezeichnung|truncatechars:60 }}</option>{% endfor %}</select>
-        <input class="form-control baustein-wert" name="wert_unternehmen" data-typ="unternehmen" list="liste-firmen" placeholder="Name eintippen …" autocomplete="off">
-        <input class="form-control baustein-wert" name="wert_person" data-typ="person" list="liste-personen" placeholder="Name eintippen …" autocomplete="off">
-        <datalist id="liste-firmen">{% for pk, name in firmen %}<option value="{{ name }} #{{ pk }}">{% endfor %}</datalist>
-        <datalist id="liste-personen">{% for p in personen %}<option value="{{ p.voller_name }} #{{ p.pk }}">{% endfor %}</datalist>
-      </div>
-      <div class="col-md-3"><button class="btn btn-outline-primary w-100"><i class="bi bi-check-lg"></i> Übernehmen</button></div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Tags <span class="text-muted fw-normal">(Unternehmen)</span></label>{% include "adressen/_tag_auswahl.html" with feldname="tag" gewaehlt=gewaehlt_tags %}</div>
+      <div class="col-md-6"><label class="form-label small fw-semibold">Nur Funktion <span class="text-muted fw-normal">(optional)</span></label><input type="text" name="funktion_enthaelt" value="{{ mail.funktion_enthaelt }}" class="form-control form-control-sm" placeholder="z. B. Geschäftsführung"></div>
     </div>
-  </form>
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-primary" name="weiter" value="zielgruppe">Übernehmen</button>
+      <button class="btn btn-hell ms-auto" name="weiter" value="pruefen">Vorschau und Versand <i class="bi bi-chevron-right"></i></button>
+    </div>
+  </div>
+</div>
 
-  <form method="post" class="d-flex justify-content-end mt-3">{% csrf_token %}
-    <input type="hidden" name="weiter" value="1"><input type="hidden" name="typ" value="">
-    <button class="btn btn-primary" {% if not bausteine %}disabled{% endif %}>Weiter: Wer bekommt die Mail? ›</button>
-  </form>
+<aside class="col-lg-4">
+  <div class="karte position-sticky" style="top: 5rem">
+    <div class="zahl-gross">{{ aktiv|length }}</div>
+    <div class="mb-2">Empfänger</div>
+    {% for t in zielgruppe_text %}<div class="small">{{ t }}</div>{% empty %}<div class="small text-muted">Noch kein Filter gewählt.</div>{% endfor %}
+    {% if kennzahlen.gruende %}<div class="small text-muted border-top pt-2 mt-2">{% for grund, anzahl in kennzahlen.gruende %}<div>{{ anzahl }} nicht dabei: {{ grund }}</div>{% endfor %}</div>{% endif %}
+    {% if aktiv %}
+    <details class="mt-2"><summary class="small">Empfänger ansehen</summary>
+      <div class="small mt-1" style="max-height: 300px; overflow-y: auto">{% for e in aktiv|slice:":200" %}<div class="text-truncate">{% if e.person %}👤{% else %}🏢{% endif %} {{ e.name }} <span class="text-muted">{{ e.unternehmen|default:"" }}</span></div>{% endfor %}</div>
+    </details>
+    {% endif %}
+  </div>
+</aside>
 </div>
-<aside class="col-lg-4">{% include "serienmails/_zusammenfassung.html" %}</aside>
-</div>
+</form>
 {% endblock %}
 {% block skripte %}
 <script>
-  function bausteinTyp() {
-    const typ = document.getElementById("baustein-typ").value;
-    document.querySelectorAll(".baustein-wert").forEach(e => e.classList.toggle("d-none", e.dataset.typ !== typ));
+  function wzSuchen(feld) {
+    const text = feld.value.toLowerCase();
+    feld.nextElementSibling.querySelectorAll(".wz-eintrag").forEach(function (e) {
+      e.style.display = e.textContent.toLowerCase().includes(text) || e.querySelector("input").checked ? "" : "none";
+    });
   }
-  bausteinTyp();
 </script>
 {% endblock %}

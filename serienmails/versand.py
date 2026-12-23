@@ -34,17 +34,62 @@ def personalisieren(text, person, unternehmen, funktion):
     return text
 
 
+def personalisieren_html(html, person, unternehmen, funktion):
+    """Wie personalisieren, aber die eingesetzten Werte werden für HTML maskiert."""
+    werte = {
+        "{{briefanrede}}": person.briefanrede if person else "Sehr geehrte Damen und Herren",
+        "{{vorname}}": person.vorname if person else "",
+        "{{nachname}}": person.nachname if person else "",
+        "{{unternehmen}}": str(unternehmen) if unternehmen else "",
+        "{{funktion}}": funktion or "",
+    }
+    for platzhalter, wert in werte.items():
+        html = html.replace(platzhalter, escape(wert))
+    return html
+
+
+def html_zu_text(html):
+    """Einfache Textfassung einer HTML-Mail (für Mailprogramme ohne HTML)."""
+    import re
+    from html import unescape
+
+    text = re.sub(r"(?is)<(script|style).*?</\1>", "", html)
+    text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</h[1-6]>|</li>|</tr>", "\n", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = unescape(text)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(z.strip() for z in text.splitlines())).strip()
+
+
+def beispiel_empfaenger():
+    """Beispieldaten für die Vorschau, solange keine Zielgruppe gewählt ist."""
+    from adressen.models import Person, Unternehmen
+
+    from .zielgruppe import Empfaenger
+
+    person = Person(anrede="frau", vorname="Erika", nachname="Musterfrau", email="erika.musterfrau@beispiel.example")
+    return Empfaenger(person, Unternehmen(name="Muster GmbH"), "Geschäftsführung", person.email)
+
+
+def inhalt(serienmail, person, unternehmen, funktion):
+    """(betreff, text, html_inhalt) für einen Empfänger, ohne Abmelde-Fuß."""
+    betreff = personalisieren(serienmail.betreff, person, unternehmen, funktion)
+    if serienmail.inhalt_html.strip():
+        html = personalisieren_html(serienmail.inhalt_html, person, unternehmen, funktion)
+        return betreff, html_zu_text(html), html
+    text = personalisieren(serienmail.text, person, unternehmen, funktion)
+    return betreff, text, linebreaks(escape(text))
+
+
 def abmeldelink(token):
     return settings.CRM_BASIS_URL.rstrip("/") + reverse("newsletter_abmelden", args=[token])
 
 
 def baue_nachricht(serienmail, person, unternehmen, funktion, an, token=None, test=False):
-    betreff = personalisieren(serienmail.betreff, person, unternehmen, funktion)
-    text = personalisieren(serienmail.text, person, unternehmen, funktion)
+    betreff, text, html_inhalt = inhalt(serienmail, person, unternehmen, funktion)
     link = abmeldelink(token) if token else settings.CRM_BASIS_URL.rstrip("/") + "/newsletter/abmelden/(Beispiel)/"
     fuss = f"\n\n--\nSie erhalten diese Nachricht von {serienmail.absender_name}.\nAbmelden: {link}"
     html = (
-        linebreaks(escape(text))
+        html_inhalt
         + f'<hr><p style="font-size:12px;color:#666">Sie erhalten diese Nachricht von {escape(serienmail.absender_name)}. '
         f'<a href="{link}">Vom Verteiler abmelden</a></p>'
     )

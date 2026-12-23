@@ -189,12 +189,12 @@ class SerienmailTests(Basis):
         m = self.neue_mail()
         c = self.client_fuer(self.admin)
         for url in ["/serienmails/", f"/serienmails/{m.pk}/", f"/serienmails/{m.pk}/zielgruppe/",
-                    f"/serienmails/{m.pk}/empfaenger/", f"/serienmails/{m.pk}/inhalt/"]:
+                    f"/serienmails/{m.pk}/inhalt/"]:
             self.assertEqual(c.get(url).status_code, 200, url)
         # „Neue Serienmail“ startet den Assistenten mit einem Entwurf
         antwort = c.get("/serienmails/neu/")
         neu = Serienmail.objects.latest("pk")
-        self.assertRedirects(antwort, f"/serienmails/{neu.pk}/zielgruppe/")
+        self.assertRedirects(antwort, f"/serienmails/{neu.pk}/inhalt/")
 
 
 class KontaktUebersichtTests(Basis):

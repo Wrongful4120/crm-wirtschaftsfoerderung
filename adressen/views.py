@@ -583,12 +583,12 @@ def serienmail_aus_auswahl(request):
     flt.queryset()
     text = "; ".join(f"{a.bezeichnung}: {a.wert}" for a in flt.aktiv) or "alle Unternehmen"
     mail = Serienmail.objects.create(
-        titel=f"Serienmail vom {timezone.localtime():%d.%m.%Y %H:%M}",
+        titel=f"Serienmail vom {timezone.localtime():%d.%m.%Y}",
         erstellt_von=request.user,
-        zielgruppe={"bausteine": [{"modus": "plus", "typ": "filter", "wert": parameter, "text": text}]},
+        zielgruppe={"filter": "", "liste": parameter, "liste_text": text},
     )
-    messages.success(request, "Deine Auswahl ist als Zielgruppe übernommen. Du kannst weitere Bausteine hinzufügen oder ausschließen.")
-    return redirect("serienmails:zielgruppe", pk=mail.pk)
+    messages.success(request, "Deine Auswahl ist als Zielgruppe übernommen. Jetzt den Inhalt schreiben.")
+    return redirect("serienmails:inhalt", pk=mail.pk)
 
 
 @require_POST

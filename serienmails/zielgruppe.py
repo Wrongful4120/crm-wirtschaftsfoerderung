@@ -47,14 +47,11 @@ HAUPTKONTAKT = "hauptkontakt"
 ALLE = "alle"
 HAUPT_SONST_UNTERNEHMEN = "hauptkontakt_sonst_unternehmen"
 ADRESSATEN = [
-    (HAUPT_SONST_UNTERNEHMEN, "Hauptansprechpartner, sonst allgemeine Adresse",
-     "Pro Unternehmen eine Mail. Ist kein Hauptkontakt mit Mailadresse hinterlegt, geht sie an die allgemeine Adresse (info@ …)."),
-    (HAUPTKONTAKT, "Nur Hauptansprechpartner",
-     "Pro Unternehmen eine Mail an die als Hauptkontakt markierte Person. Unternehmen ohne Hauptkontakt fallen heraus."),
-    (ALLE, "Alle Ansprechpartner",
-     "Jede Person, die beim Unternehmen hinterlegt ist, bekommt die Mail. Gut für Einladungen."),
-    (UNTERNEHMEN, "Nur allgemeine Unternehmensadresse",
-     "Die Mail geht an die allgemeine Adresse des Unternehmens, nicht an Personen."),
+    (HAUPT_SONST_UNTERNEHMEN, "Hauptkontakt, sonst Unternehmen",
+     "Pro Unternehmen eine Mail an den Hauptkontakt; fehlt er, an die allgemeine Adresse."),
+    (HAUPTKONTAKT, "Nur Hauptkontakt", "Pro Unternehmen eine Mail an den Hauptkontakt."),
+    (ALLE, "Alle Kontakte", "Alle hinterlegten Ansprechpartner."),
+    (UNTERNEHMEN, "Unternehmen (allgemeine Adresse)", "Nur die allgemeine Mailadresse des Unternehmens."),
 ]
 
 
@@ -147,8 +144,72 @@ def bausteine(serienmail):
     return liste
 
 
+# Einfache Zielgruppe (ab Version 2.7): wenige Filter, als URL-Parameter gespeichert
+FILTER_FELDER = ["wz", "ma_min", "ma_max", "ort", "tag", "verteiler"]
+
+
+def filter_params(serienmail):
+    return QueryDict((serienmail.zielgruppe or {}).get("filter", ""))
+
+
+def filter_text(serienmail):
+    """Lesbare Beschreibung der Zielgruppe, z. B. ["Branche: C", "Ort: Musterstadt"]."""
+    z = serienmail.zielgruppe or {}
+    p = filter_params(serienmail)
+    teile = []
+    if z.get("liste_text"):
+        teile.append(f"Aus der Unternehmensliste: {z['liste_text']}")
+    if p.getlist("wz"):
+        teile.append("Branche: " + ", ".join(p.getlist("wz")))
+    if p.get("ma_min") or p.get("ma_max"):
+        teile.append(f"Beschäftigte: {p.get('ma_min') or '0'} bis {p.get('ma_max') or 'beliebig'}")
+    if p.get("ort"):
+        teile.append(f"Ort: {p['ort']}")
+    if p.getlist("tag"):
+        teile.append("Tags: " + ", ".join(Tag.objects.filter(pk__in=[t for t in p.getlist("tag") if t.isdigit()]).values_list("name", flat=True)))
+    if p.getlist("verteiler"):
+        teile.append("Verteiler: " + ", ".join(Verteiler.objects.filter(pk__in=[v for v in p.getlist("verteiler") if v.isdigit()]).values_list("name", flat=True)))
+    return teile
+
+
+def _verteiler_personen(ids, user):
+    from adressen.dienste import verteiler_empfaenger
+
+    personen = set()
+    for v in Verteiler.objects.filter(pk__in=ids):
+        aktiv, ausgeschlossen = verteiler_empfaenger(v, user)
+        personen |= {z[0].pk for z in aktiv} | {z[0].pk for z in ausgeschlossen}
+    return personen
+
+
+def _mengen_filter(serienmail, user):
+    from adressen.filter import UnternehmensFilter
+
+    z = serienmail.zielgruppe or {}
+    params = filter_params(serienmail).copy()
+    verteiler = [v for v in params.getlist("verteiler") if v.isdigit()]
+    params.pop("verteiler", None)
+    if z.get("liste"):
+        for k, werte in QueryDict(z["liste"]).lists():
+            for w in werte:
+                params.appendlist(k, w)
+    hat_firmenfilter = any(w for _, werte in params.lists() for w in werte)
+    if not hat_firmenfilter and not verteiler:
+        return set(), set(), set(), set()
+    firmen = set(UnternehmensFilter(params, user).queryset().values_list("pk", flat=True)) if hat_firmenfilter else None
+    if verteiler:
+        personen = _verteiler_personen(verteiler, user)
+        if firmen is not None:
+            personen = set(Zuordnung.objects.filter(person_id__in=personen, unternehmen_id__in=firmen).values_list("person_id", flat=True))
+        return set(), personen, set(), set()
+    return firmen, set(), set(), set()
+
+
 def mengen(serienmail, user):
-    """Unternehmens- und Personen-IDs nach Plus- und Minus-Bausteinen."""
+    """Unternehmens- und Personen-IDs der Zielgruppe."""
+    z = serienmail.zielgruppe or {}
+    if "filter" in z or "liste" in z:
+        return _mengen_filter(serienmail, user)
     firmen, personen, ohne_firmen, ohne_personen = set(), set(), set(), set()
     for b in bausteine(serienmail):
         u, p = baustein_menge(b, user)

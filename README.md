@@ -89,12 +89,11 @@ echten Einsatz geändert werden.
    Ohne Zuordnung Gespeichertes steht unter „Aktivitäten“ → „nur ohne Zuordnung“.
 2. **Firma oder Person finden:** oben im Menü ins Suchfeld tippen, Vorschläge erscheinen sofort.
 3. **Unternehmen filtern:** Unternehmensliste → „⚙ Filter“ (mehrere Branchen, UND/ODER, rote Ausschlüsse).
-4. **Serienmail:** Menü „Serienmails“ → „+ Neue Serienmail“. Der Assistent führt durch vier Schritte:
-   ① Zielgruppe aus Bausteinen (Verteiler, Tag, Branche, gespeicherter Filter, einzelne Firma oder Person,
-   jeweils hinzufügen oder ausschließen), ② wer die Mail bekommt (Hauptkontakt, alle Ansprechpartner oder
-   allgemeine Unternehmensadresse), ③ Text, ④ prüfen, Testmail, senden. Alternativ in der Unternehmensliste
-   filtern und auf „Serienmail an …“ klicken. Jede Serienmail steht danach bei den Unternehmen unter
-   „Aktivitäten“ → „Breitenaktionen“, getrennt von den direkten Aktivitäten.
+4. **Serienmail:** Menü „Serienmails“ → „+ Neue Serienmail“. Drei Reiter in beliebiger Reihenfolge:
+   **Inhalt** (Arbeitstitel, Betreff, Editor mit Fett/Kursiv/Größe, Platzhalter, Design-Vorlagen oder
+   eigenes HTML), **Zielgruppe** (Unternehmen oder Kontakte; Filter Branche, Beschäftigte, Ort, Tags,
+   Verteiler) und **Vorschau und Versand** (Vorschau je Empfänger, ohne Zielgruppe mit Beispieldaten,
+   Testmail, Versand). Alternativ in der Unternehmensliste filtern und „Serienmail an …“ klicken.
 5. **Aufgabe an Kolleg:innen geben:** beim Erfassen einer Aktivität im blauen Kasten „📌 Aufgabe …“
    Person, Text und Datum wählen. Oder Menü „Aufgaben“ → „+ Neue Aufgabe“. Die Person bekommt eine Mail
    (im Prototyp nur ins Testpostfach) und sieht die Zahl offener Aufgaben gelb im Menü. Abhaken mit ✓.
@@ -112,6 +111,9 @@ den Standard für alle festlegen.
 
 Die laufende Version steht unten auf jeder Seite und auf der Anmeldeseite.
 
+- **2.7** (23.12.2026): Serienmail überarbeitet: Reiter Inhalt, Zielgruppe, Vorschau in freier Reihenfolge,
+  Editor mit Formatierung und HTML-Modus, drei Design-Vorlagen, Vorschau mit Beispieldaten,
+  einfache Zielgruppe (Branche, Beschäftigte, Ort, Tags, Verteiler).
 - **2.6** (22.12.2026): Feste Merkmale (Ausbildungsbetrieb, exportorientiert, Flächenbedarf, Förderthemen,
   interne Einschätzung) entfernt, neue Tags direkt beim Erfassen anlegen. Aktivität mit Titel und Inhalt,
   ohne „vertraulich“, mit mehreren Beteiligten aus verschiedenen Firmen. Firmenseite trennt direkte Aktivitäten

@@ -25,7 +25,7 @@ class Serienmail(models.Model):
     STATUS = [(ENTWURF, "Entwurf"), (VERSENDET, "Versendet")]
 
     titel = models.CharField(
-        "Interner Titel", max_length=150, help_text="Nur intern sichtbar, z. B. „Newsletter Januar“"
+        "Arbeitstitel", max_length=150, help_text="Nur intern sichtbar, z. B. „Newsletter Januar“"
     )
     verteiler = models.ForeignKey(
         Verteiler, null=True, blank=True, on_delete=models.PROTECT, related_name="serienmails",
@@ -46,6 +46,10 @@ class Serienmail(models.Model):
         blank=True,
         help_text="Platzhalter wie {{briefanrede}} werden für jede Person ersetzt. "
         "Der Abmeldelink wird automatisch angehängt."
+    )
+    inhalt_html = models.TextField("Inhalt", blank=True, help_text="Formatierter Text oder eingefügtes HTML")
+    editor_modus = models.CharField(
+        max_length=10, default="editor", choices=[("editor", "Editor"), ("html", "HTML")]
     )
     status = models.CharField(max_length=12, choices=STATUS, default=ENTWURF)
     erstellt_von = models.ForeignKey(
@@ -71,12 +75,26 @@ class Serienmail(models.Model):
     @property
     def zielgruppe_kurz(self):
         """Kurzbeschreibung für Listen, z. B. „Tag Digitalisierung, ohne Musterbau GmbH“."""
+        z = self.zielgruppe or {}
+        if "filter" in z or "liste" in z:
+            from .zielgruppe import filter_text
+
+            return "; ".join(filter_text(self)) or "–"
         teile = []
-        for b in (self.zielgruppe or {}).get("bausteine", []):
+        for b in z.get("bausteine", []):
             teile.append(("ohne " if b.get("modus") == "minus" else "") + str(b.get("text") or b.get("wert")))
         if not teile and self.verteiler_id:
             teile.append(str(self.verteiler))
         return ", ".join(teile) or "–"
+
+    @property
+    def hat_inhalt(self):
+        return bool(self.betreff and (self.inhalt_html.strip() or self.text.strip()))
+
+    @property
+    def hat_zielgruppe(self):
+        z = self.zielgruppe or {}
+        return bool(z.get("filter") or z.get("liste") or z.get("bausteine") or self.verteiler_id)
 
     @property
     def ist_entwurf(self):

@@ -1,13 +1,18 @@
-{# Schrittleiste des Serienmail-Assistenten #}
-<div class="seitenkopf">
+{# Kopf und Reiter der Serienmail. Reihenfolge ist frei; ✓ zeigt, was schon erledigt ist. #}
+<div class="seitenkopf mb-2">
   <div>
     <a class="small text-muted text-decoration-none" href="{% url 'serienmails:liste' %}">‹ Serienmails</a>
-    <h1 class="h4 mb-0">{% if mail.betreff %}{{ mail.betreff }}{% else %}Neue Serienmail{% endif %}</h1>
+    <h1 class="h4 mb-0">{{ mail.titel }}</h1>
   </div>
 </div>
-<nav class="schritte" aria-label="Schritte">
-  {% for key, name in schritte %}
+<nav class="schritte" aria-label="Bereiche">
+  {% for key, name in reiter %}
     {% if key == 'pruefen' %}{% url 'serienmails:detail' mail.pk as ziel %}{% else %}{% url 'serienmails:'|add:key mail.pk as ziel %}{% endif %}
-    <a href="{{ ziel }}" class="{% if key == schritt %}aktiv{% endif %}"><span class="nr">{{ forloop.counter }}</span>{{ name }}</a>
+    <a href="{{ ziel }}" class="{% if key == schritt %}aktiv{% endif %}">
+      {% if key == 'inhalt' %}<i class="bi bi-pencil"></i>{% elif key == 'zielgruppe' %}<i class="bi bi-people"></i>{% else %}<i class="bi bi-send"></i>{% endif %}
+      {{ name }}
+      {% if key == 'inhalt' and fertig.inhalt or key == 'zielgruppe' and fertig.zielgruppe %}<i class="bi bi-check-circle-fill text-success"></i>{% endif %}
+      {% if key == 'zielgruppe' and fertig.zielgruppe %}<span class="badge text-bg-light">{{ aktiv|length }}</span>{% endif %}
+    </a>
   {% endfor %}
 </nav>

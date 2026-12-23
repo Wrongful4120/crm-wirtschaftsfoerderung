@@ -1,19 +1,11 @@
 {% extends "base.html" %}
 {% block titel %}Serienmails{% endblock %}
 {% block inhalt %}
-<div class="seitenkopf"><div><h1 class="h4 mb-0">Serienmails</h1><div class="small text-muted">Breitenaktionen an viele Unternehmen</div></div><a class="btn btn-primary ms-auto" href="{% url 'serienmails:neu' %}"><i class="bi bi-plus-lg"></i> Neue Serienmail</a></div>
-<div class="karte mb-3 small">
-  <strong>So geht's, in vier Schritten:</strong>
-  <span class="ms-2">① Zielgruppe zusammenstellen (Verteiler, Tags, Branchen, einzelne Firmen, Ausschlüsse)</span>
-  <span class="ms-2">② festlegen, wer die Mail bekommt (Hauptkontakt, alle oder allgemeine Adresse)</span>
-  <span class="ms-2">③ Text schreiben</span>
-  <span class="ms-2">④ prüfen, Testmail, senden.</span>
-  <div class="text-muted mt-1">Genau gefiltert geht es auch direkt aus der <a href="{% url 'adressen:unternehmen_liste' %}">Unternehmensliste</a>: filtern, dann „Serienmail an …“ klicken.</div>
-</div>
+<div class="seitenkopf"><div><h1 class="h4 mb-0">Serienmails</h1></div><a class="btn btn-primary ms-auto" href="{% url 'serienmails:neu' %}"><i class="bi bi-plus-lg"></i> Neue Serienmail</a></div>
 <div class="karte p-0"><table class="table table-sm table-hover mb-0">
   <thead class="table-light"><tr><th class="ps-3">Titel</th><th>Zielgruppe</th><th>Status</th><th>Empfänger</th><th>Abmeldungen</th></tr></thead>
   <tbody>{% for m in mails %}<tr>
-    <td class="ps-3"><a class="fw-semibold" href="{{ m.get_absolute_url }}">{{ m.betreff|default:"(noch ohne Betreff)" }}</a><div class="small text-muted">{{ m.titel }}</div></td>
+    <td class="ps-3"><a class="fw-semibold" href="{% if m.ist_entwurf %}{% url 'serienmails:inhalt' m.pk %}{% else %}{{ m.get_absolute_url }}{% endif %}">{{ m.titel }}</a><div class="small text-muted">{{ m.betreff }}</div></td>
     <td class="small">{{ m.zielgruppe_kurz|truncatechars:80 }}</td>
     <td>{% if m.ist_entwurf %}<span class="badge text-bg-secondary">Entwurf</span>{% else %}<span class="badge text-bg-success">versendet {{ m.versendet_am|date:"d.m.Y H:i" }}</span>{% endif %}</td>
     <td>{% if not m.ist_entwurf %}{{ m.gesendet }}{% else %}–{% endif %}</td>

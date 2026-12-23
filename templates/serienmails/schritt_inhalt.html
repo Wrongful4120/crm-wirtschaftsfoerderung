@@ -2,25 +2,86 @@
 {% block titel %}Serienmail: Inhalt{% endblock %}
 {% block inhalt %}
 {% include "serienmails/_schritte.html" %}
-<div class="row g-3">
-<div class="col-lg-8">
-<form method="post" class="karte" novalidate>{% csrf_token %}
-  <h2 class="h6 mb-3">Was soll in der Mail stehen?</h2>
-  {% include "adressen/_formularfelder.html" with form=form %}
-  <div class="d-flex justify-content-between">
-    <a class="btn btn-outline-secondary" href="{% url 'serienmails:empfaenger' mail.pk %}">‹ Zurück</a>
-    <button class="btn btn-primary">Weiter: Prüfen und senden ›</button>
+<form method="post" class="karte" id="inhalt-form" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-2 mb-2">
+    <div class="col-md-4"><label class="form-label small fw-semibold">Arbeitstitel</label>{{ form.titel }}</div>
+    <div class="col-md-8"><label class="form-label small fw-semibold">Betreff</label>{{ form.betreff }}</div>
+  </div>
+  <details class="mb-3"><summary class="small text-muted">Absender: {{ mail.absender_name }} &lt;{{ mail.absender_email }}&gt;</summary>
+    <div class="row g-2 mt-1"><div class="col-md-6">{{ form.absender_name }}</div><div class="col-md-6">{{ form.absender_email }}</div></div>
+  </details>
+
+  <div class="editor-leiste">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Modus">
+      <button type="button" class="btn btn-outline-secondary" data-modus="editor" onclick="modus('editor')"><i class="bi bi-type"></i> Editor</button>
+      <button type="button" class="btn btn-outline-secondary" data-modus="html" onclick="modus('html')"><i class="bi bi-code-slash"></i> HTML</button>
+    </div>
+    <span class="nur-editor d-flex flex-wrap gap-1">
+      <button type="button" class="btn btn-sm btn-hell" onclick="fmt('bold')" title="Fett"><i class="bi bi-type-bold"></i></button>
+      <button type="button" class="btn btn-sm btn-hell" onclick="fmt('italic')" title="Kursiv"><i class="bi bi-type-italic"></i></button>
+      <button type="button" class="btn btn-sm btn-hell" onclick="fmt('underline')" title="Unterstrichen"><i class="bi bi-type-underline"></i></button>
+      <select class="form-select form-select-sm w-auto" onchange="groesse(this)" title="Schriftgröße">
+        <option value="">Größe</option><option value="2">klein</option><option value="3">normal</option><option value="5">groß</option><option value="6">sehr groß</option>
+      </select>
+      <button type="button" class="btn btn-sm btn-hell" onclick="fmt('formatBlock','h2')" title="Überschrift"><i class="bi bi-type-h2"></i></button>
+      <button type="button" class="btn btn-sm btn-hell" onclick="fmt('insertUnorderedList')" title="Aufzählung"><i class="bi bi-list-ul"></i></button>
+      <button type="button" class="btn btn-sm btn-hell" onclick="link()" title="Link"><i class="bi bi-link-45deg"></i></button>
+      <input type="color" class="form-control form-control-color form-control-sm" value="#0a66d8" title="Textfarbe" onchange="fmt('foreColor', this.value)">
+    </span>
+    <div class="dropdown">
+      <button type="button" class="btn btn-sm btn-hell dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-braces"></i> Platzhalter</button>
+      <ul class="dropdown-menu">{% for p, erklaerung in platzhalter %}<li><button type="button" class="dropdown-item" onclick="einfuegen('{{ p }}')"><code>{{ p }}</code> <span class="small text-muted">{{ erklaerung }}</span></button></li>{% endfor %}</ul>
+    </div>
+    <div class="dropdown ms-auto">
+      <button type="button" class="btn btn-sm btn-hell dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-palette"></i> Design</button>
+      <ul class="dropdown-menu dropdown-menu-end">{% for key, name, erklaerung, html in vorlagen %}<li><button type="button" class="dropdown-item" onclick="vorlage('{{ key }}')"><strong>{{ name }}</strong><div class="small text-muted">{{ erklaerung }}</div></button></li>{% endfor %}</ul>
+    </div>
+  </div>
+  <div id="editor" class="mail-editor" contenteditable="true"></div>
+  <div class="nur-html d-none">{{ form.inhalt_html }}<div class="form-text">HTML hier einfügen, z. B. von einer KI erstellt. Platzhalter wie <code>{% templatetag openvariable %}briefanrede{% templatetag closevariable %}</code> funktionieren auch hier.</div></div>
+  {{ form.editor_modus }}
+
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary" name="weiter" value="inhalt">Speichern</button>
+    <button class="btn btn-hell" name="weiter" value="pruefen"><i class="bi bi-eye"></i> Speichern und Vorschau</button>
+    <button class="btn btn-hell ms-auto" name="weiter" value="zielgruppe">Zielgruppe <i class="bi bi-chevron-right"></i></button>
   </div>
 </form>
-</div>
-<aside class="col-lg-4">
-  <div class="karte mb-3">
-    <strong>Platzhalter</strong>
-    <p class="small text-muted">Werden für jeden Empfänger ersetzt. Einfach in Betreff oder Text schreiben.</p>
-    <table class="table table-sm small mb-2">{% for p, erklaerung in platzhalter %}<tr><td><code>{{ p }}</code></td><td>{{ erklaerung }}</td></tr>{% endfor %}</table>
-    <p class="small text-muted mb-0">Geht die Mail an eine allgemeine Unternehmensadresse, wird <code>{% templatetag openvariable %}briefanrede{% templatetag closevariable %}</code> zu „Sehr geehrte Damen und Herren“. Ein Abmeldelink wird automatisch angehängt.</p>
-  </div>
-  {% include "serienmails/_zusammenfassung.html" %}
-</aside>
-</div>
+{% for key, name, erklaerung, html in vorlagen %}<template id="vorlage-{{ key }}">{{ html|safe }}</template>{% endfor %}
+{% endblock %}
+{% block skripte %}
+<script>
+  const editor = document.getElementById("editor");
+  const quelle = document.getElementById("id_inhalt_html");
+  const modusFeld = document.getElementById("id_editor_modus");
+  editor.innerHTML = quelle.value;
+  function modus(m) {
+    if (m === "html" && modusFeld.value !== "html") quelle.value = editor.innerHTML;
+    if (m === "editor" && modusFeld.value === "html") editor.innerHTML = quelle.value;
+    modusFeld.value = m;
+    document.querySelectorAll(".nur-editor").forEach(e => e.classList.toggle("d-none", m !== "editor"));
+    editor.classList.toggle("d-none", m !== "editor");
+    document.querySelector(".nur-html").classList.toggle("d-none", m !== "html");
+    document.querySelectorAll("[data-modus]").forEach(b => b.classList.toggle("active", b.dataset.modus === m));
+  }
+  function fmt(befehl, wert) { editor.focus(); document.execCommand(befehl, false, wert || null); }
+  function groesse(sel) { if (sel.value) fmt("fontSize", sel.value); sel.value = ""; }
+  function link() { const url = prompt("Adresse des Links (https://…)"); if (url) fmt("createLink", url); }
+  function einfuegen(text) {
+    if (modusFeld.value === "html") {
+      const s = quelle.selectionStart; quelle.setRangeText(text, s, quelle.selectionEnd, "end"); quelle.focus();
+    } else { editor.focus(); document.execCommand("insertText", false, text); }
+  }
+  function vorlage(key) {
+    const html = document.getElementById("vorlage-" + key).innerHTML;
+    const leer = !(modusFeld.value === "html" ? quelle.value : editor.innerText).trim();
+    if (!leer && !confirm("Der bisherige Text wird durch das Design ersetzt. Fortfahren?")) return;
+    editor.innerHTML = html; quelle.value = html;
+  }
+  document.getElementById("inhalt-form").addEventListener("submit", () => {
+    if (modusFeld.value !== "html") quelle.value = editor.innerHTML;
+  });
+  modus(modusFeld.value || "editor");
+</script>
 {% endblock %}

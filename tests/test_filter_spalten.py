@@ -67,10 +67,13 @@ class SerienmailAusListeTests(Basis):
         c = self.client_fuer(self.admin)
         antwort = c.post("/unternehmen/serienmail/", {"parameter": "wz=C"})
         mail = Serienmail.objects.latest("pk")
-        self.assertRedirects(antwort, f"/serienmails/{mail.pk}/zielgruppe/")
-        baustein = mail.zielgruppe["bausteine"][0]
-        self.assertEqual((baustein["typ"], baustein["wert"]), ("filter", "wz=C"))
-        self.assertIn("Branche", baustein["text"])
+        self.assertRedirects(antwort, f"/serienmails/{mail.pk}/inhalt/")
+        self.assertEqual(mail.zielgruppe["liste"], "wz=C")
+        self.assertIn("Branche", mail.zielgruppe["liste_text"])
+        from serienmails.zielgruppe import mengen
+        from adressen.models import Unternehmen as U
+        firmen, _, _, _ = mengen(mail, self.admin)
+        self.assertEqual(firmen, set(U.objects.filter(wz_haupt__pfad__startswith="C/").values_list("pk", flat=True)))
         # Kein Verteiler und kein gespeicherter Filter mehr nötig
         self.assertIsNone(mail.verteiler)
 
