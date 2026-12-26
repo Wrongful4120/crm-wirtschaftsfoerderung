@@ -27,7 +27,7 @@
     <div class="d-flex align-items-baseline gap-2"><span class="zahl-gross">{{ anzahl }}</span><span>Empfänger</span>
       <a class="small ms-auto" href="{% url 'serienmails:zielgruppe' mail.pk %}">ändern</a></div>
     {% for t in zielgruppe_text %}<div class="small text-muted">{{ t }}</div>{% endfor %}
-    <div class="small text-muted">{{ mail.get_adressat_display }}</div>
+    <div class="small text-muted">{{ modus_text }}</div>
   </div>
   <div class="karte mb-3">
     <div class="fw-semibold mb-2">Testmail</div>

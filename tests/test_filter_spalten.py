@@ -70,9 +70,9 @@ class SerienmailAusListeTests(Basis):
         self.assertRedirects(antwort, f"/serienmails/{mail.pk}/inhalt/")
         self.assertEqual(mail.zielgruppe["liste"], "wz=C")
         self.assertIn("Branche", mail.zielgruppe["liste_text"])
-        from serienmails.zielgruppe import mengen
+        from serienmails.zielgruppe import _firmen_ids
         from adressen.models import Unternehmen as U
-        firmen, _, _, _ = mengen(mail, self.admin)
+        firmen = _firmen_ids(mail, self.admin)
         self.assertEqual(firmen, set(U.objects.filter(wz_haupt__pfad__startswith="C/").values_list("pk", flat=True)))
         # Kein Verteiler und kein gespeicherter Filter mehr nötig
         self.assertIsNone(mail.verteiler)

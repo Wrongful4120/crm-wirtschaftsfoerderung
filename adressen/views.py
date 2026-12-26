@@ -585,7 +585,7 @@ def serienmail_aus_auswahl(request):
     mail = Serienmail.objects.create(
         titel=f"Serienmail vom {timezone.localtime():%d.%m.%Y}",
         erstellt_von=request.user,
-        zielgruppe={"filter": "", "liste": parameter, "liste_text": text},
+        zielgruppe={"filter": "", "liste": parameter, "liste_text": text, "modus": "kontakte", "ersatz": True},
     )
     messages.success(request, "Deine Auswahl ist als Zielgruppe übernommen. Jetzt den Inhalt schreiben.")
     return redirect("serienmails:inhalt", pk=mail.pk)

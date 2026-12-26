@@ -3,58 +3,83 @@
 {% block inhalt %}
 {% include "serienmails/_schritte.html" %}
 <form method="post" id="zg-form">{% csrf_token %}
-<div class="row g-3">
-<div class="col-lg-8">
-  <div class="karte mb-3">
-    <div class="fw-semibold mb-2">Wen anschreiben?</div>
-    <div class="d-flex flex-wrap gap-2">
-      {% for key, name, erklaerung in adressaten %}
-      <input type="radio" class="btn-check" name="adressat" id="adr-{{ key }}" value="{{ key }}" {% if mail.adressat == key %}checked{% endif %} onchange="this.form.submit()">
-      <label class="btn btn-outline-primary btn-sm" for="adr-{{ key }}" title="{{ erklaerung }}">{{ name }}</label>
-      {% endfor %}
-    </div>
+{% if zeige_alle %}<input type="hidden" name="alle" value="1">{% endif %}
+<div class="karte mb-3 d-flex flex-wrap align-items-center gap-3">
+  <span class="fw-semibold">Anschreiben:</span>
+  <div class="btn-group" role="group">
+    <input type="radio" class="btn-check" name="modus" id="modus-kontakte" value="kontakte" {% if modus != 'unternehmen' %}checked{% endif %} onchange="this.form.submit()">
+    <label class="btn btn-outline-primary" for="modus-kontakte"><i class="bi bi-person"></i> Kontakte</label>
+    <input type="radio" class="btn-check" name="modus" id="modus-unternehmen" value="unternehmen" {% if modus == 'unternehmen' %}checked{% endif %} onchange="this.form.submit()">
+    <label class="btn btn-outline-primary" for="modus-unternehmen"><i class="bi bi-building"></i> Unternehmen</label>
   </div>
-
-  <div class="karte">
-    <div class="fw-semibold mb-2">Filter</div>
-    {% if mail.zielgruppe.liste %}
-    <div class="chip mb-3"><i class="bi bi-funnel"></i> Aus der Unternehmensliste: {{ mail.zielgruppe.liste_text }}<button name="liste_entfernen" value="1" aria-label="entfernen">×</button></div>
-    {% endif %}
-    <div class="row g-3">
-      <div class="col-md-6"><label class="form-label small fw-semibold">Branche</label>{% include "adressen/_wz_auswahl.html" with feldname="wz" gewaehlt=gewaehlt_wz %}</div>
-      <div class="col-md-6">
-        <label class="form-label small fw-semibold">Beschäftigte</label>
-        <div class="input-group input-group-sm mb-3"><input type="number" min="0" name="ma_min" value="{{ p.ma_min }}" class="form-control" placeholder="von"><span class="input-group-text">bis</span><input type="number" min="0" name="ma_max" value="{{ p.ma_max }}" class="form-control" placeholder="bis"></div>
-        <label class="form-label small fw-semibold">Ort</label>
-        <input type="text" name="ort" value="{{ p.ort }}" class="form-control form-control-sm mb-3" placeholder="z. B. Musterstadt">
-        <label class="form-label small fw-semibold">Verteiler <span class="text-muted fw-normal">(Kontakte)</span></label>
-        <select name="verteiler" multiple class="form-select form-select-sm" size="3">{% for v in verteiler %}<option value="{{ v.pk }}" {% if v.pk|stringformat:'s' in gewaehlt_verteiler %}selected{% endif %}>{{ v.name }}</option>{% endfor %}</select>
-      </div>
-      <div class="col-md-6"><label class="form-label small fw-semibold">Tags <span class="text-muted fw-normal">(Unternehmen)</span></label>{% include "adressen/_tag_auswahl.html" with feldname="tag" gewaehlt=gewaehlt_tags %}</div>
-      <div class="col-md-6"><label class="form-label small fw-semibold">Nur Funktion <span class="text-muted fw-normal">(optional)</span></label><input type="text" name="funktion_enthaelt" value="{{ mail.funktion_enthaelt }}" class="form-control form-control-sm" placeholder="z. B. Geschäftsführung"></div>
-    </div>
-    <div class="d-flex gap-2 mt-3">
-      <button class="btn btn-primary" name="weiter" value="zielgruppe">Übernehmen</button>
-      <button class="btn btn-hell ms-auto" name="weiter" value="pruefen">Vorschau und Versand <i class="bi bi-chevron-right"></i></button>
-    </div>
+  <div class="form-check form-switch mb-0">
+    <input class="form-check-input" type="checkbox" role="switch" name="ersatz" value="1" id="ersatz" {% if ersatz %}checked{% endif %} onchange="this.form.submit()">
+    <label class="form-check-label small" for="ersatz">{% if modus == 'unternehmen' %}Ohne allgemeine Adresse an den Hauptkontakt{% else %}Kontakt ohne Mail: an die Unternehmensadresse{% endif %}</label>
   </div>
 </div>
 
-<aside class="col-lg-4">
-  <div class="karte position-sticky" style="top: 5rem">
-    <div class="zahl-gross">{{ aktiv|length }}</div>
-    <div class="mb-2">Empfänger</div>
-    {% for t in zielgruppe_text %}<div class="small">{{ t }}</div>{% empty %}<div class="small text-muted">Noch kein Filter gewählt.</div>{% endfor %}
-    {% if kennzahlen.gruende %}<div class="small text-muted border-top pt-2 mt-2">{% for grund, anzahl in kennzahlen.gruende %}<div>{{ anzahl }} nicht dabei: {{ grund }}</div>{% endfor %}</div>{% endif %}
-    {% if aktiv %}
-    <details class="mt-2"><summary class="small">Empfänger ansehen</summary>
-      <div class="small mt-1" style="max-height: 300px; overflow-y: auto">{% for e in aktiv|slice:":200" %}<div class="text-truncate">{% if e.person %}👤{% else %}🏢{% endif %} {{ e.name }} <span class="text-muted">{{ e.unternehmen|default:"" }}</span></div>{% endfor %}</div>
-    </details>
-    {% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="karte h-100 kriterien">
+      <div class="kriterien-kopf"><i class="bi bi-building"></i> Unternehmenskriterien</div>
+      {% if mail.zielgruppe.liste %}
+      <div class="chip mb-2"><i class="bi bi-funnel"></i> Aus der Unternehmensliste: {{ mail.zielgruppe.liste_text }}<button name="liste_entfernen" value="1" aria-label="entfernen">×</button></div>
+      {% endif %}
+      <label class="form-label small fw-semibold">Branche</label>
+      {% include "adressen/_wz_auswahl.html" with feldname="wz" gewaehlt=gewaehlt_wz %}
+      <div class="row g-2 mt-1">
+        <div class="col-6"><label class="form-label small fw-semibold">Beschäftigte</label>
+          <div class="input-group input-group-sm"><input type="number" min="0" name="ma_min" value="{{ p.ma_min }}" class="form-control" placeholder="von"><input type="number" min="0" name="ma_max" value="{{ p.ma_max }}" class="form-control" placeholder="bis"></div></div>
+        <div class="col-6"><label class="form-label small fw-semibold">Ort</label><input type="text" name="ort" value="{{ p.ort }}" class="form-control form-control-sm" placeholder="z. B. Musterstadt"></div>
+      </div>
+      <label class="form-label small fw-semibold mt-2">Tags</label>
+      {% include "adressen/_tag_auswahl.html" with feldname="tag" gewaehlt=gewaehlt_tags %}
+    </div>
   </div>
-</aside>
+  <div class="col-lg-6">
+    <div class="karte h-100 kriterien">
+      <div class="kriterien-kopf"><i class="bi bi-person"></i> Kontaktkriterien</div>
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" role="switch" name="hauptkontakt" value="1" id="hk" {% if p.hauptkontakt %}checked{% endif %}>
+        <label class="form-check-label" for="hk">nur Hauptkontakte</label>
+      </div>
+      <label class="form-label small fw-semibold">Funktion enthält</label>
+      <input type="text" name="funktion" value="{{ p.funktion }}" class="form-control form-control-sm mb-3" placeholder="z. B. Geschäftsführung">
+      <label class="form-label small fw-semibold">im Verteiler</label>
+      <div class="border rounded p-1">{% for v in verteiler %}<div class="form-check small"><input class="form-check-input" type="checkbox" name="verteiler" value="{{ v.pk }}" id="vt{{ v.pk }}" {% if v.pk|stringformat:'s' in gewaehlt_verteiler %}checked{% endif %}><label class="form-check-label" for="vt{{ v.pk }}">{{ v.name }}</label></div>{% empty %}<div class="small text-muted">Noch keine Verteiler.</div>{% endfor %}</div>
+      <p class="small text-muted mt-3 mb-0">Beide Seiten gelten zusammen. Beispiel: Kontakte mit Funktion „Geschäftsführung“ in Unternehmen der Branche C, oder Unternehmen, die einen Kontakt im Verteiler „Nachhaltigkeit“ haben.</p>
+    </div>
+  </div>
+</div>
+<div class="d-flex gap-2 mb-3">
+  <button class="btn btn-primary" name="weiter" value="zielgruppe"><i class="bi bi-arrow-repeat"></i> Anwenden</button>
+  <button class="btn btn-hell ms-auto" name="weiter" value="pruefen">Vorschau und Versand <i class="bi bi-chevron-right"></i></button>
 </div>
 </form>
+
+<div class="karte p-0">
+  <div class="p-3 d-flex flex-wrap align-items-center gap-3">
+    <div><span class="zahl-gross">{{ aktiv|length }}</span> <span>erreichbar</span></div>
+    <div class="small text-muted">{{ anzahl_treffer }} Treffer{% if nicht_erreichbar %} · {{ nicht_erreichbar }} ohne Mailadresse oder abgemeldet{% endif %}{% if kennzahlen.ersatz %} · {{ kennzahlen.ersatz }} über Ersatzadresse{% endif %}</div>
+    {% if nicht_erreichbar %}
+    <a class="btn btn-sm btn-hell ms-auto" href="?{% if not zeige_alle %}alle=1{% endif %}"><i class="bi {% if zeige_alle %}bi-eye-slash{% else %}bi-eye{% endif %}"></i> Nicht erreichbare {% if zeige_alle %}ausblenden{% else %}einblenden{% endif %}</a>
+    {% endif %}
+  </div>
+  {% if treffer %}
+  <table class="table table-sm mb-0">
+    <thead class="table-light"><tr><th class="ps-3">{% if modus == 'unternehmen' %}Unternehmen{% else %}Kontakt{% endif %}</th><th>{% if modus == 'unternehmen' %}Ort{% else %}Unternehmen{% endif %}</th><th>Mail geht an</th></tr></thead>
+    <tbody>{% for t in treffer %}<tr class="{% if not t.erreichbar %}text-muted{% endif %}">
+      {% if modus == 'unternehmen' %}
+      <td class="ps-3">🏢 {{ t.unternehmen.name }}</td><td class="small">{{ t.unternehmen.hauptstandort.ort|default:"–" }}</td>
+      {% else %}
+      <td class="ps-3">👤 {{ t.person.voller_name }}{% if t.funktion %} <span class="small text-muted">{{ t.funktion }}</span>{% endif %}</td><td class="small">{{ t.unternehmen|default:"–" }}</td>
+      {% endif %}
+      <td class="small">{% if t.erreichbar %}{{ t.email }}{% if 'Ersatz' in t.weg %} <span class="badge text-bg-light border">{{ t.weg }}</span>{% endif %}{% else %}<span class="badge text-bg-warning">nicht erreichbar: {{ t.grund }}</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% if treffer|length == 300 %}<div class="small text-muted p-2 ps-3">Die ersten 300 werden angezeigt.</div>{% endif %}
+  {% else %}<div class="p-3 pt-0 small text-muted">{% if anzahl_treffer %}Keiner der Treffer ist per Mail erreichbar.{% else %}Wähle links Unternehmens- oder rechts Kontaktkriterien und klicke auf „Anwenden“.{% endif %}</div>{% endif %}
+</div>
 {% endblock %}
 {% block skripte %}
 <script>

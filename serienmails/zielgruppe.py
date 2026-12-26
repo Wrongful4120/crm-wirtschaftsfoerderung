@@ -144,18 +144,56 @@ def bausteine(serienmail):
     return liste
 
 
-# Einfache Zielgruppe (ab Version 2.7): wenige Filter, als URL-Parameter gespeichert
-FILTER_FELDER = ["wz", "ma_min", "ma_max", "ort", "tag", "verteiler"]
+# Zielgruppe ab Version 2.8: Unternehmens- und Kontaktkriterien, die ineinandergreifen.
+#
+# zielgruppe = {
+#   "filter": "wz=C&ma_min=10&ort=…&tag=3&funktion=…&verteiler=2&hauptkontakt=1",
+#   "liste": "<Parameter aus der Unternehmensliste>", "liste_text": "…",
+#   "modus": "kontakte" | "unternehmen",   # was angeschrieben wird
+#   "ersatz": True | False,                # Ersatzadresse nutzen, wenn die eigentliche fehlt
+# }
+UNTERNEHMENS_FELDER = ["wz", "ma_min", "ma_max", "ort", "tag"]
+KONTAKT_FELDER = ["funktion", "verteiler", "hauptkontakt"]
+FILTER_FELDER = UNTERNEHMENS_FELDER + KONTAKT_FELDER
+MODUS_KONTAKTE = "kontakte"
+MODUS_UNTERNEHMEN = "unternehmen"
 
 
 def filter_params(serienmail):
     return QueryDict((serienmail.zielgruppe or {}).get("filter", ""))
 
 
-def filter_text(serienmail):
-    """Lesbare Beschreibung der Zielgruppe, z. B. ["Branche: C", "Ort: Musterstadt"]."""
+def ist_filter_zielgruppe(serienmail):
     z = serienmail.zielgruppe or {}
-    p = filter_params(serienmail)
+    return "filter" in z or "liste" in z
+
+
+def einstellungen(serienmail):
+    """(modus, ersatz) – ältere Entwürfe werden aus dem Feld „adressat“ abgeleitet."""
+    z = serienmail.zielgruppe or {}
+    if "modus" in z:
+        return z["modus"], bool(z.get("ersatz", True))
+    if serienmail.adressat == UNTERNEHMEN:
+        return MODUS_UNTERNEHMEN, False
+    return MODUS_KONTAKTE, serienmail.adressat == HAUPT_SONST_UNTERNEHMEN
+
+
+def _kontakt_params(serienmail):
+    """Kontaktkriterien; ältere Entwürfe speicherten Funktion und Hauptkontakt am Modell."""
+    p = filter_params(serienmail).copy()
+    z = serienmail.zielgruppe or {}
+    if "modus" not in z and (z.get("filter") or z.get("liste")):
+        if serienmail.funktion_enthaelt and not p.get("funktion"):
+            p["funktion"] = serienmail.funktion_enthaelt
+        if serienmail.adressat in (HAUPTKONTAKT, HAUPT_SONST_UNTERNEHMEN) and not p.get("hauptkontakt"):
+            p["hauptkontakt"] = "1"
+    return p
+
+
+def filter_text(serienmail):
+    """Lesbare Beschreibung, getrennt nach Unternehmens- und Kontaktkriterien."""
+    z = serienmail.zielgruppe or {}
+    p = _kontakt_params(serienmail)
     teile = []
     if z.get("liste_text"):
         teile.append(f"Aus der Unternehmensliste: {z['liste_text']}")
@@ -167,6 +205,10 @@ def filter_text(serienmail):
         teile.append(f"Ort: {p['ort']}")
     if p.getlist("tag"):
         teile.append("Tags: " + ", ".join(Tag.objects.filter(pk__in=[t for t in p.getlist("tag") if t.isdigit()]).values_list("name", flat=True)))
+    if p.get("hauptkontakt"):
+        teile.append("Nur Hauptkontakte")
+    if p.get("funktion"):
+        teile.append(f"Funktion: {p['funktion']}")
     if p.getlist("verteiler"):
         teile.append("Verteiler: " + ", ".join(Verteiler.objects.filter(pk__in=[v for v in p.getlist("verteiler") if v.isdigit()]).values_list("name", flat=True)))
     return teile
@@ -182,34 +224,146 @@ def _verteiler_personen(ids, user):
     return personen
 
 
-def _mengen_filter(serienmail, user):
+def _firmen_ids(serienmail, user):
+    """IDs der Unternehmen, die die Unternehmenskriterien erfüllen (None = keine Kriterien gesetzt)."""
     from adressen.filter import UnternehmensFilter
 
     z = serienmail.zielgruppe or {}
-    params = filter_params(serienmail).copy()
-    verteiler = [v for v in params.getlist("verteiler") if v.isdigit()]
-    params.pop("verteiler", None)
+    params = QueryDict(mutable=True)
+    for k, werte in filter_params(serienmail).lists():
+        if k in UNTERNEHMENS_FELDER:
+            for w in werte:
+                params.appendlist(k, w)
     if z.get("liste"):
         for k, werte in QueryDict(z["liste"]).lists():
             for w in werte:
                 params.appendlist(k, w)
-    hat_firmenfilter = any(w for _, werte in params.lists() for w in werte)
-    if not hat_firmenfilter and not verteiler:
-        return set(), set(), set(), set()
-    firmen = set(UnternehmensFilter(params, user).queryset().values_list("pk", flat=True)) if hat_firmenfilter else None
-    if verteiler:
-        personen = _verteiler_personen(verteiler, user)
-        if firmen is not None:
-            personen = set(Zuordnung.objects.filter(person_id__in=personen, unternehmen_id__in=firmen).values_list("person_id", flat=True))
-        return set(), personen, set(), set()
-    return firmen, set(), set(), set()
+    if not any(w for _, werte in params.lists() for w in werte):
+        return None
+    return set(UnternehmensFilter(params, user).queryset().values_list("pk", flat=True))
+
+
+def _zuordnungen(p, firmen, user):
+    """Zuordnungen (Person bei Unternehmen), die die Kontaktkriterien erfüllen."""
+    qs = Zuordnung.objects.select_related("person", "unternehmen")
+    if firmen is not None:
+        qs = qs.filter(unternehmen_id__in=firmen)
+    if p.get("funktion"):
+        qs = qs.filter(funktion__icontains=p["funktion"])
+    if p.get("hauptkontakt"):
+        qs = qs.filter(hauptkontakt=True)
+    verteiler = [v for v in p.getlist("verteiler") if v.isdigit()]
+    in_verteiler = _verteiler_personen(verteiler, user) if verteiler else None
+    if in_verteiler is not None:
+        qs = qs.filter(person_id__in=in_verteiler)
+    return qs.order_by("unternehmen__name", "person__nachname"), in_verteiler
+
+
+@dataclass
+class Treffer:
+    """Ein gefundener Datensatz (Kontakt oder Unternehmen) und ob er per Mail erreichbar ist."""
+
+    person: Person | None
+    unternehmen: Unternehmen | None
+    funktion: str
+    email: str = ""
+    weg: str = ""  # „Kontakt“, „Unternehmen“, „Unternehmensadresse (Ersatz)“, „Hauptkontakt (Ersatz)“
+    grund: str = ""  # gesetzt, wenn nicht erreichbar
+
+    @property
+    def erreichbar(self):
+        return bool(self.email) and not self.grund
+
+    @property
+    def name(self):
+        return self.person.voller_name if self.person else str(self.unternehmen)
+
+
+def _person_erreichbar(person):
+    if person.serienmail_abgemeldet:
+        return "", "abgemeldet"
+    if not person.email:
+        return "", "keine E-Mail"
+    return person.email, ""
+
+
+def _firma_erreichbar(u):
+    if u.serienmail_abgemeldet:
+        return "", "allgemeine Adresse abgemeldet"
+    if not u.email:
+        return "", "keine allgemeine E-Mail"
+    return u.email, ""
+
+
+def treffer(serienmail, user):
+    """Alle gefundenen Datensätze mit Erreichbarkeit, in Anzeigereihenfolge."""
+    modus, ersatz = einstellungen(serienmail)
+    p = _kontakt_params(serienmail)
+    firmen = _firmen_ids(serienmail, user)
+    kontaktkriterien = any(p.get(k) for k in KONTAKT_FELDER)
+    if firmen is None and not kontaktkriterien:
+        return []  # noch nichts ausgewählt
+    ergebnis = []
+    if modus == MODUS_UNTERNEHMEN:
+        qs = Unternehmen.objects.all() if firmen is None else Unternehmen.objects.filter(pk__in=firmen)
+        if kontaktkriterien:
+            zuordnungen, _ = _zuordnungen(p, firmen, user)
+            qs = qs.filter(pk__in=zuordnungen.values("unternehmen_id"))
+        for u in qs.prefetch_related("zuordnungen__person").order_by("name"):
+            email, grund = _firma_erreichbar(u)
+            t = Treffer(None, u, "", email, "Unternehmen", grund)
+            if grund and ersatz:
+                haupt = next((z for z in u.zuordnungen.all() if z.hauptkontakt), None)
+                if haupt:
+                    e2, g2 = _person_erreichbar(haupt.person)
+                    if e2:
+                        t = Treffer(haupt.person, u, haupt.funktion, e2, "Hauptkontakt (Ersatz)")
+            ergebnis.append(t)
+        return ergebnis
+    zuordnungen, in_verteiler = _zuordnungen(p, firmen, user)
+    gesehen = set()
+    for z in zuordnungen:
+        if z.person_id in gesehen:
+            continue
+        gesehen.add(z.person_id)
+        email, grund = _person_erreichbar(z.person)
+        t = Treffer(z.person, z.unternehmen, z.funktion, email, "Kontakt", grund)
+        if grund == "keine E-Mail" and ersatz:
+            e2, g2 = _firma_erreichbar(z.unternehmen)
+            if e2:
+                t = Treffer(z.person, z.unternehmen, z.funktion, e2, "Unternehmensadresse (Ersatz)")
+        ergebnis.append(t)
+    # Personen aus Verteilern ohne Unternehmen (nur wenn keine Unternehmenskriterien gesetzt sind)
+    if in_verteiler and firmen is None and not p.get("funktion") and not p.get("hauptkontakt"):
+        for person in Person.objects.filter(pk__in=in_verteiler - gesehen, zuordnungen__isnull=True):
+            email, grund = _person_erreichbar(person)
+            ergebnis.append(Treffer(person, None, "", email, "Kontakt", grund))
+    return ergebnis
+
+
+def _berechnen_filter(serienmail, user):
+    alle = treffer(serienmail, user)
+    aktiv, ausgeschlossen, adressen = [], [], set()
+    for t in alle:
+        if not t.erreichbar:
+            ausgeschlossen.append((Empfaenger(t.person, t.unternehmen, t.funktion, t.email), t.grund))
+        elif t.email.lower() not in adressen:
+            adressen.add(t.email.lower())
+            # Bei Ersatz über die Unternehmensadresse wird das Unternehmen angeschrieben, nicht die Person
+            person = None if t.weg == "Unternehmensadresse (Ersatz)" else t.person
+            aktiv.append(Empfaenger(person, t.unternehmen, t.funktion, t.email))
+    kennzahlen = {
+        "treffer": len(alle),
+        "unternehmen": len({t.unternehmen.pk for t in alle if t.unternehmen}),
+        "personen_einzeln": 0,
+        "ersatz": sum(1 for t in alle if "Ersatz" in t.weg and t.erreichbar),
+        "gruende": Counter(g for _, g in ausgeschlossen).most_common(),
+    }
+    return aktiv, ausgeschlossen, kennzahlen
 
 
 def mengen(serienmail, user):
     """Unternehmens- und Personen-IDs der Zielgruppe."""
-    z = serienmail.zielgruppe or {}
-    if "filter" in z or "liste" in z:
-        return _mengen_filter(serienmail, user)
     firmen, personen, ohne_firmen, ohne_personen = set(), set(), set(), set()
     for b in bausteine(serienmail):
         u, p = baustein_menge(b, user)
@@ -227,6 +381,8 @@ def berechnen(serienmail, user):
 
     aktiv: [Empfaenger], ausgeschlossen: [(Empfaenger, Grund)].
     """
+    if ist_filter_zielgruppe(serienmail):
+        return _berechnen_filter(serienmail, user)
     firmen_ids, personen_ids, ohne_firmen, ohne_personen = mengen(serienmail, user)
     adressat = serienmail.adressat or HAUPT_SONST_UNTERNEHMEN
     funktion = (serienmail.funktion_enthaelt or "").strip().lower()

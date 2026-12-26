@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from konfiguration.rechte import darf_serienmails_versenden
@@ -50,6 +51,8 @@ def _kontext(mail, schritt, user, **extra):
         "fertig": {"inhalt": mail.hat_inhalt, "zielgruppe": bool(aktiv)},
         "zielgruppe_text": zielgruppe.filter_text(mail) if "filter" in (mail.zielgruppe or {}) or "liste" in (mail.zielgruppe or {})
         else [("ohne " if b.get("modus") == "minus" else "") + b["text"] for b in zielgruppe.bausteine(mail)],
+        "modus_text": ("Unternehmen anschreiben" if zielgruppe.einstellungen(mail)[0] == zielgruppe.MODUS_UNTERNEHMEN
+                       else "Kontakte anschreiben") if zielgruppe.ist_filter_zielgruppe(mail) else mail.get_adressat_display(),
         "aktiv": aktiv,
         "ausgeschlossen": ausgeschlossen,
         "kennzahlen": kennzahlen,
@@ -60,13 +63,13 @@ def _kontext(mail, schritt, user, **extra):
 def neu(request):
     """Neue Serienmail: legt einen Entwurf an und öffnet den Inhalt (Reihenfolge ist frei)."""
     mail = Serienmail.objects.create(
-        titel=f"Serienmail vom {timezone.localtime():%d.%m.%Y}", erstellt_von=request.user, zielgruppe={"filter": ""}
+        titel=f"Serienmail vom {timezone.localtime():%d.%m.%Y}", erstellt_von=request.user,
+        zielgruppe={"filter": "", "modus": zielgruppe.MODUS_KONTAKTE, "ersatz": True}
     )
     verteiler = Verteiler.objects.filter(pk=request.GET.get("verteiler") or 0).first()
     if verteiler:
-        mail.zielgruppe = {"filter": f"verteiler={verteiler.pk}"}
-        mail.adressat = zielgruppe.ALLE
-        mail.save(update_fields=["zielgruppe", "adressat"])
+        mail.zielgruppe = {"filter": f"verteiler={verteiler.pk}", "modus": zielgruppe.MODUS_KONTAKTE, "ersatz": False}
+        mail.save(update_fields=["zielgruppe"])
     return redirect("serienmails:inhalt", pk=mail.pk)
 
 
@@ -110,25 +113,36 @@ def schritt_zielgruppe(request, pk):
         if request.POST.get("liste_entfernen"):
             z.pop("liste", None)
             z.pop("liste_text", None)
+        z["modus"] = zielgruppe.MODUS_UNTERNEHMEN if request.POST.get("modus") == "unternehmen" else zielgruppe.MODUS_KONTAKTE
+        z["ersatz"] = bool(request.POST.get("ersatz"))
         mail.zielgruppe = z
         mail.verteiler = None
-        if request.POST.get("adressat") in dict((k, n) for k, n, _ in zielgruppe.ADRESSATEN):
-            mail.adressat = request.POST["adressat"]
-        mail.funktion_enthaelt = request.POST.get("funktion_enthaelt", "").strip()[:120]
+        mail.adressat = zielgruppe.UNTERNEHMEN if z["modus"] == zielgruppe.MODUS_UNTERNEHMEN else zielgruppe.ALLE
+        mail.funktion_enthaelt = ""
         mail.save()
         ziel = request.POST.get("weiter")
         if ziel == "pruefen":
             return redirect(mail)
-        return redirect("serienmails:zielgruppe", pk=mail.pk)
+        ansicht = "?alle=1" if request.POST.get("alle") else ""
+        return redirect(reverse("serienmails:zielgruppe", args=[mail.pk]) + ansicht)
     mail.zielgruppe = z
-    p = QueryDict(z.get("filter", ""))
+    p = zielgruppe._kontakt_params(mail)
+    modus, ersatz = zielgruppe.einstellungen(mail)
+    alle_treffer = zielgruppe.treffer(mail, request.user)
+    zeige_alle = request.GET.get("alle") == "1"
+    nicht_erreichbar = sum(1 for t in alle_treffer if not t.erreichbar)
     return render(
         request,
         "serienmails/schritt_zielgruppe.html",
         _kontext(
             mail, "zielgruppe", request.user,
             p=p,
-            adressaten=zielgruppe.ADRESSATEN,
+            modus=modus,
+            ersatz=ersatz,
+            treffer=[t for t in alle_treffer if zeige_alle or t.erreichbar][:300],
+            anzahl_treffer=len(alle_treffer),
+            nicht_erreichbar=nicht_erreichbar,
+            zeige_alle=zeige_alle,
             gewaehlt_wz=p.getlist("wz"),
             gewaehlt_tags=p.getlist("tag"),
             gewaehlt_verteiler=p.getlist("verteiler"),

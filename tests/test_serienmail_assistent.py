@@ -48,34 +48,63 @@ class SerienmailTests27(Basis):
         self.assertEqual(self.adressen(), [])
         self.assertContains(self.c_admin.get(f"/serienmails/{self.mail.pk}/inhalt/"), "Arbeitstitel")
 
-    def test_tag_und_adressaten(self):
-        for adressat, erwartet in [
-            ("hauptkontakt_sonst_unternehmen", ["anna@alpha.example", "info@beta.example"]),
-            ("unternehmen", ["info@alpha.example", "info@beta.example"]),
-            ("alle", ["anna@alpha.example", "axel@alpha.example"]),
-            ("hauptkontakt", ["anna@alpha.example"]),
-        ]:
-            self.zielgruppe_setzen(tag=self.tag.pk, adressat=adressat)
-            self.assertEqual(self.adressen(), erwartet, adressat)
+    def test_kontakte_und_unternehmen_anschreiben(self):
+        # Kontakte in Unternehmen mit Tag; Anna und Axel bei Alpha, Beta/Gamma ohne Kontakte
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="kontakte")
+        self.assertEqual(self.adressen(), ["anna@alpha.example", "axel@alpha.example"])
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="kontakte", hauptkontakt="1")
+        self.assertEqual(self.adressen(), ["anna@alpha.example"])
+        # Unternehmen mit Tag: Gamma hat keine allgemeine Adresse
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="unternehmen")
+        self.assertEqual(self.adressen(), ["info@alpha.example", "info@beta.example"])
+
+    def test_unternehmen_mit_passendem_kontakt(self):
+        # „Alle Unternehmen, die einen Kontakt mit Funktion Vertrieb haben“
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="unternehmen", funktion="vertrieb")
+        self.assertEqual(self.adressen(), ["info@alpha.example"])
 
     def test_ort_beschaeftigte_und_funktion(self):
         self.a.beschaeftigte = 50
         self.a.save()
-        self.zielgruppe_setzen(tag=self.tag.pk, ma_min=40, adressat="alle", funktion_enthaelt="vertrieb")
+        self.zielgruppe_setzen(tag=self.tag.pk, ma_min=40, modus="kontakte", funktion="vertrieb")
         self.assertEqual(self.adressen(), ["axel@alpha.example"])
+
+    def test_ersatzadresse(self):
+        ohne = Person.objects.create(vorname="Olga", nachname="Ohnemail")
+        Zuordnung.objects.create(person=ohne, unternehmen=self.b, hauptkontakt=True)
+        self.zielgruppe_setzen(tag=self.nur_b.pk, modus="kontakte")
+        self.assertEqual(self.adressen(), [])
+        self.zielgruppe_setzen(tag=self.nur_b.pk, modus="kontakte", ersatz="1")
+        self.assertEqual(self.adressen(), ["info@beta.example"])
+        # Unternehmen ohne allgemeine Adresse: Ersatz über den Hauptkontakt
+        gamma_chef = Person.objects.create(vorname="Gerd", nachname="Gamma", email="gerd@gamma.example")
+        Zuordnung.objects.create(person=gamma_chef, unternehmen=self.c, hauptkontakt=True)
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="unternehmen", ersatz="1")
+        self.assertEqual(self.adressen(), ["gerd@gamma.example", "info@alpha.example", "info@beta.example"])
+
+    def test_nicht_erreichbare_ausblenden(self):
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="unternehmen")
+        url = f"/serienmails/{self.mail.pk}/zielgruppe/"
+        self.assertNotContains(self.c_admin.get(url), "Gamma Test GmbH")
+        antwort = self.c_admin.get(url + "?alle=1")
+        self.assertContains(antwort, "Gamma Test GmbH")
+        self.assertContains(antwort, "nicht erreichbar: keine allgemeine E-Mail")
 
     def test_verteiler_schreibt_kontakte_an(self):
         v = Verteiler.objects.create(name="Test-Verteiler 27", art=Verteiler.ART_FEST)
         v.personen.add(self.axel)
-        self.zielgruppe_setzen(verteiler=v.pk)
+        self.zielgruppe_setzen(verteiler=v.pk, modus="kontakte")
         self.assertEqual(self.adressen(), ["axel@alpha.example"])
-        # zusammen mit einem Unternehmensfilter: nur Kontakte dieser Unternehmen
-        self.zielgruppe_setzen(verteiler=v.pk, tag=self.nur_b.pk)
+        # zusammen mit einem Unternehmenskriterium: nur Kontakte dieser Unternehmen
+        self.zielgruppe_setzen(verteiler=v.pk, tag=self.nur_b.pk, modus="kontakte")
         self.assertEqual(self.adressen(), [])
+        # Unternehmen, die einen Kontakt in diesem Verteiler haben
+        self.zielgruppe_setzen(verteiler=v.pk, modus="unternehmen")
+        self.assertEqual(self.adressen(), ["info@alpha.example"])
 
     def test_html_inhalt_personalisiert_und_versendet(self):
         self.inhalt_setzen("<p><b>{{briefanrede}}</b>, Text für {{unternehmen}}.</p>")
-        self.zielgruppe_setzen(tag=self.nur_b.pk, adressat="unternehmen")
+        self.zielgruppe_setzen(tag=self.nur_b.pk, modus="unternehmen")
         self.c_admin.post(f"/serienmails/{self.mail.pk}/versenden/")
         self.assertEqual(len(postfach.outbox), 1)
         nachricht = postfach.outbox[0]
@@ -94,7 +123,7 @@ class SerienmailTests27(Basis):
         self.b.name = "Beta <b>& Co</b>"
         self.b.save()
         self.inhalt_setzen("<p>{{unternehmen}}</p>")
-        self.zielgruppe_setzen(tag=self.nur_b.pk, adressat="unternehmen")
+        self.zielgruppe_setzen(tag=self.nur_b.pk, modus="unternehmen")
         self.c_admin.post(f"/serienmails/{self.mail.pk}/versenden/")
         self.assertIn("Beta &lt;b&gt;&amp; Co&lt;/b&gt;", postfach.outbox[0].alternatives[0][0])
 
@@ -106,19 +135,19 @@ class SerienmailTests27(Basis):
 
     def test_vorschau_blaettern(self):
         self.inhalt_setzen("<p>{{vorname}}</p>")
-        self.zielgruppe_setzen(tag=self.tag.pk, adressat="alle")
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="kontakte")
         antwort = self.c_admin.get(self.mail.get_absolute_url() + "?nr=2")
         self.assertContains(antwort, "2 von 2")
         self.assertContains(antwort, "axel@alpha.example")
 
     def test_ohne_inhalt_kein_versand(self):
-        self.zielgruppe_setzen(tag=self.nur_b.pk, adressat="unternehmen")
+        self.zielgruppe_setzen(tag=self.nur_b.pk, modus="unternehmen")
         self.c_admin.post(f"/serienmails/{self.mail.pk}/versenden/")
         self.assertEqual(len(postfach.outbox), 0)
 
     def test_eine_aktivitaet_je_unternehmen(self):
         self.inhalt_setzen("<p>Hallo</p>")
-        self.zielgruppe_setzen(tag=self.tag.pk, adressat="alle")
+        self.zielgruppe_setzen(tag=self.tag.pk, modus="kontakte")
         self.c_admin.post(f"/serienmails/{self.mail.pk}/versenden/")
         self.assertEqual(len(postfach.outbox), 2)
         k = Kontakt.objects.get(serienmail=self.mail)

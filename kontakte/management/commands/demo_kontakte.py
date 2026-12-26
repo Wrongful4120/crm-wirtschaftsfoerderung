@@ -154,7 +154,7 @@ class Command(BaseCommand):
         if kmu:
             Serienmail.objects.create(
                 titel="Newsletter Fördermittel Januar 2027",
-                zielgruppe={"filter": f"verteiler={kmu.pk}"},
+                zielgruppe={"filter": f"verteiler={kmu.pk}", "modus": "kontakte", "ersatz": False},
                 adressat="hauptkontakt_sonst_unternehmen",
                 betreff="Neue Förderprogramme für {{unternehmen}}",
                 text=(
@@ -170,7 +170,7 @@ class Command(BaseCommand):
         if netzwerk:
             Serienmail.objects.create(
                 titel="Einladung Netzwerktreffen Industrie 4.0",
-                zielgruppe={"filter": f"verteiler={netzwerk.pk}"},
+                zielgruppe={"filter": f"verteiler={netzwerk.pk}", "modus": "kontakte", "ersatz": False},
                 adressat="alle",
                 betreff="Einladung: Netzwerktreffen Industrie 4.0 am 18. Februar",
                 text=(
